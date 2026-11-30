@@ -58,7 +58,7 @@
             @if (session('status'))
                 <x-notification :message="session('status')" />
             @endif
-            @if ($errors->any())
+            @if (isset($errors) && $errors->any())
                 <div class="alerte alerte--erreur espace-bloc" role="alert"><i data-lucide="circle-alert"></i><div>{{ $errors->first() }}</div></div>
             @endif
 

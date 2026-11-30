@@ -39,8 +39,8 @@
                 @if ($this->archive['etat'] === 'en_cours')
                     <div class="alerte alerte--info" wire:poll.3s><span class="roue alerte__roue" aria-hidden="true"></span><div><strong>Préparation de l’archive{{ $this->archive['selection'] ? ' de la sélection' : '' }} :</strong> <span class="chiffres">{{ $this->archive['fait'] }} / {{ $this->archive['total'] }}</span> fichier(s). Vous pouvez quitter cette page et revenir plus tard.</div></div>
                 @elseif ($this->archive['etat'] === 'prete')
-                    <div class="alerte alerte--succes"><i data-lucide="circle-check"></i><div><strong>Archive prête :</strong> {{ $this->archive['total'] }} coupon(s), un dossier par structure. Elle est supprimée du serveur dès son téléchargement.
-                        <div class="mt-2"><a href="{{ route('codes-acces.archive') }}" class="btn btn-secondaire btn--sm" x-on:click="setTimeout(() => $wire.$refresh(), 2000)"><i data-lucide="download"></i>Télécharger l’archive</a></div></div></div>
+                    <div class="alerte alerte--succes"><i data-lucide="circle-check"></i><div><strong>Archive prête :</strong> {{ $this->archive['total'] }} coupon(s), un dossier par structure. Téléchargeable jusqu’à {{ $this->archive['disponible_jusqu_a'] }}, puis supprimée du serveur.
+                        <div class="mt-2"><a href="{{ route('codes-acces.archive') }}" class="btn btn-secondaire btn--sm"><i data-lucide="download"></i>Télécharger l’archive</a></div></div></div>
                 @else
                     <div class="alerte alerte--erreur"><i data-lucide="circle-alert"></i><div><strong>La préparation de l’archive a échoué.</strong> Relancez-la ; si l’échec se répète, consultez l’écran « Tâches en échec ».</div></div>
                 @endif

@@ -35,18 +35,15 @@ class CodeAccesController extends Controller
     }
 
     /**
-     * Archive ZIP préparée en file d'attente (un dossier par structure, un PDF par personne) : téléchargée une
-     * seule fois, puis supprimée.
+     * Archive ZIP préparée en file d'attente (un dossier par structure, un PDF par personne) : téléchargeable autant
+     * de fois que nécessaire jusqu'à son expiration (ArchiverCouponsAcces::DUREE_HEURES).
      */
     public function archive(Request $request, ArchiverCouponsAcces $archiver): BinaryFileResponse
     {
         $fichier = $archiver->fichier($request->user()->id);
         abort_if($fichier === null, 404);
 
-        $archiver->oublier($request->user()->id);
-
-        return response()->download($fichier['chemin'], $fichier['nom'], ['Content-Type' => 'application/zip', 'Cache-Control' => 'no-store, private'])
-            ->deleteFileAfterSend();
+        return response()->download($fichier['chemin'], $fichier['nom'], ['Content-Type' => 'application/zip', 'Cache-Control' => 'no-store, private']);
     }
 
     /**

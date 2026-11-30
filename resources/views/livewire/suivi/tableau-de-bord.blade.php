@@ -201,6 +201,12 @@
         </div>
     @endisland
 
+    @can('observer')
+        @if ($phaseAffichee)
+            <livewire:suivi.archives-de-phase :phase="$phaseAffichee" :key="'archives-phase-'.$phaseAffichee->id" />
+        @endif
+    @endcan
+
     {{-- Fenêtre « Suivi des scrutins » : tableau complet des scrutins, ses filtres, et la participation par structure. --}}
     <div class="voile" x-show="suivi" x-cloak x-on:click.self="suivi = false">
         <div class="modale modale--large" role="dialog" aria-modal="true" aria-labelledby="titre-suivi">

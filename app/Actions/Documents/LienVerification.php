@@ -28,7 +28,7 @@ class LienVerification
     }
 
     /**
-     * @param  'liste'|'resultats'  $type
+     * @param  'liste'|'candidates'|'resultats'  $type
      * @param  list<int>|null  $perimetre
      */
     public function export(string $type, Scrutin $scrutin, string $empreinte, int $lignes, CarbonInterface $edition, ?array $perimetre = null): string

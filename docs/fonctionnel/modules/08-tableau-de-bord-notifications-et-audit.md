@@ -24,6 +24,7 @@ Ce module assure le pilotage, l’information des agents et la traçabilité.
 - [x] En-tête et bas de page communs des PDF (modèle de quittance de la DGTCP) et QR code de vérification en ligne : lien signé vers une page publique qui confirme l'authenticité du document et signale une liste qui a changé depuis son édition, sans donnée personnelle ni résultat avant publication
 - [x] Tests des règles R4, R46, R56 et R57
 - [x] Exports CSV, Excel (.xlsx, OpenSpout) et PDF (dompdf) de la liste électorale (périmètre du point focal) et des résultats publiés
+- [x] Archives ZIP d'une phase (comité, administrateur, observateur ; tableau de bord et page de l'édition) : listes électorales de tous les scrutins, avec les agents des zones de vote sans scrutin dans un dossier à part, et listes des candidates, un PDF par scrutin vérifiable par son QR code ; préparées en file d'attente, téléchargeables deux heures puis supprimées par la tâche planifiée `archives:purger`
 - [x] Envoi asynchrone de tous les e-mails : notifications en file d’attente (`urgent` pour les codes de connexion, chiffrés ; `mails` pour les annonces), avec tentatives et reprise
 
 ## Acteurs

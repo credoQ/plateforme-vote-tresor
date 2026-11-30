@@ -32,15 +32,15 @@
             </button>
             <a href="{{ route('codes-acces.lot', 'electeurs') }}" class="btn btn-secondaire"><i data-lucide="file-down"></i>Coupons des électeurs (par structure)</a>
             <a href="{{ route('codes-acces.lot', 'autres') }}" class="btn btn-secondaire"><i data-lucide="file-down"></i>Coupons des comptes de gestion</a>
-            <button type="button" class="btn btn-secondaire" wire:click="preparerArchive" wire:loading.attr="disabled" wire:target="preparerArchive" @disabled(($this->archive['etat'] ?? null) === 'en_cours')><i data-lucide="folder-archive"></i>Un fichier par personne (ZIP par structure)</button>
+            <button type="button" class="btn btn-secondaire" wire:click="preparerArchive" wire:loading.attr="disabled" wire:target="preparerArchive" @disabled($this->archive?->enCours())><i data-lucide="folder-archive"></i>Un fichier par personne (ZIP par structure)</button>
         </div>
         @if ($this->archive)
             <div class="carte__corps">
-                @if ($this->archive['etat'] === 'en_cours')
-                    <div class="alerte alerte--info" wire:poll.3s><span class="roue alerte__roue" aria-hidden="true"></span><div><strong>Préparation de l’archive{{ $this->archive['selection'] ? ' de la sélection' : '' }} :</strong> <span class="chiffres">{{ $this->archive['fait'] }} / {{ $this->archive['total'] }}</span> fichier(s). Vous pouvez quitter cette page et revenir plus tard.</div></div>
-                @elseif ($this->archive['etat'] === 'prete')
-                    <div class="alerte alerte--succes"><i data-lucide="circle-check"></i><div><strong>Archive prête :</strong> {{ $this->archive['total'] }} coupon(s), un dossier par structure. Téléchargeable jusqu’à {{ $this->archive['disponible_jusqu_a'] }}, puis supprimée du serveur.
-                        <div class="mt-2"><a href="{{ route('codes-acces.archive') }}" class="btn btn-secondaire btn--sm"><i data-lucide="download"></i>Télécharger l’archive</a></div></div></div>
+                @if ($this->archive->enCours())
+                    <div class="alerte alerte--info" wire:poll.3s><span class="roue alerte__roue" aria-hidden="true"></span><div><strong>{{ $this->archive->libelle }} :</strong> <span class="chiffres">{{ $this->archive->fait }} / {{ $this->archive->total }}</span> fichier(s). Vous pouvez quitter cette page : l’archive vous attendra dans « Mes exports ».</div></div>
+                @elseif ($this->archive->telechargeable())
+                    <div class="alerte alerte--succes"><i data-lucide="circle-check"></i><div><strong>Archive prête :</strong> {{ $this->archive->total }} coupon(s), un dossier par structure. Téléchargeable jusqu’au {{ $this->archive->disponibleJusqua() }}, puis supprimée du serveur.
+                        <div class="mt-2"><a href="{{ route('exports.telecharger', $this->archive) }}" class="btn btn-secondaire btn--sm"><i data-lucide="download"></i>Télécharger l’archive</a></div></div></div>
                 @else
                     <div class="alerte alerte--erreur"><i data-lucide="circle-alert"></i><div><strong>La préparation de l’archive a échoué.</strong> Relancez-la ; si l’échec se répète, consultez l’écran « Tâches en échec ».</div></div>
                 @endif

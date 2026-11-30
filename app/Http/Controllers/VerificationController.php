@@ -54,17 +54,25 @@ class VerificationController extends Controller
     public function export(Request $request, LignesExport $lignesExport): View
     {
         $type = $request->query('type');
-        abort_unless(in_array($type, ['liste', 'resultats'], true), 404);
+        abort_unless(in_array($type, ['liste', 'candidates', 'resultats'], true), 404);
         $scrutin = Scrutin::with('phase.edition')->findOrFail((int) $request->query('scrutin'));
         abort_if($type === 'resultats' && $scrutin->statut !== StatutScrutin::ResultatsPublies, 404);
 
         $perimetre = $request->filled('perimetre') ? array_map('intval', explode('-', (string) $request->query('perimetre'))) : null;
-        $contenu = $type === 'liste' ? $lignesExport->listeElectorale($scrutin, $perimetre) : $lignesExport->resultats($scrutin);
+        $contenu = match ($type) {
+            'liste' => $lignesExport->listeElectorale($scrutin, $perimetre),
+            'candidates' => $lignesExport->candidates($scrutin),
+            default => $lignesExport->resultats($scrutin),
+        };
         $edition = Carbon::createFromFormat('YmdHi', (string) $request->query('edition'), 'UTC');
 
         return view('verification.document', [
             'conforme' => hash_equals((string) $request->query('empreinte'), $lignesExport->empreinte($contenu['lignes'])),
-            'type' => $type === 'liste' ? 'Liste électorale'.($perimetre !== null ? ' (extrait d’une structure)' : '') : 'Résultats',
+            'type' => match ($type) {
+                'liste' => 'Liste électorale'.($perimetre !== null ? ' (extrait d’une structure)' : ''),
+                'candidates' => 'Liste des candidates',
+                default => 'Résultats',
+            },
             'scrutin' => $scrutin,
             'lignes' => [
                 'Édité le' => $edition->timezone('Africa/Porto-Novo')->format('d/m/Y à H:i'),

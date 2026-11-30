@@ -67,7 +67,6 @@ Route::middleware('auth')->group(function () {
     // Codes d'accès du mode « code imprimé » : comité et administrateur seulement.
     Route::middleware('can:gerer-codes-acces')->group(function () {
         Route::get('/codes-acces', [CodeAccesController::class, 'index'])->name('codes-acces.index');
-        Route::get('/codes-acces/archive', [CodeAccesController::class, 'archive'])->name('codes-acces.archive');
         Route::get('/codes-acces/pdf/{lot}', [CodeAccesController::class, 'lot'])->whereIn('lot', ['electeurs', 'autres'])->name('codes-acces.lot');
         Route::get('/codes-acces/{utilisateur}/coupon', [CodeAccesController::class, 'coupon'])->name('codes-acces.coupon');
     });
@@ -77,6 +76,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/journal', JournalAuditController::class)->middleware('can:observer')->name('journal');
     Route::get('/scrutins/{scrutin}/liste-electorale', [ExportController::class, 'listeElectorale'])->name('exports.liste-electorale');
     Route::get('/scrutins/{scrutin}/resultats', [ExportController::class, 'resultats'])->name('exports.resultats');
+    Route::middleware('can:observer')->group(function () {
+        Route::view('/mes-exports', 'suivi.mes-exports')->name('exports.index');
+        Route::get('/mes-exports/{export}/telecharger', [ExportController::class, 'telecharger'])->name('exports.telecharger');
+    });
 
     Route::middleware('can:piloter')->group(function () {
         Route::resource('editions', EditionController::class)->except(['destroy', 'store', 'update']);

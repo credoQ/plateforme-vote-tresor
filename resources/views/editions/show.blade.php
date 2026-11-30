@@ -114,6 +114,7 @@
             </ol>
 
             <livewire:editions.scrutins-de-la-phase :phase="$phase" :key="'phase-'.$phase->id" />
+            <livewire:suivi.archives-de-phase :phase="$phase" :key="'archives-phase-'.$phase->id" />
         </section>
 
         @if (session('sans_femme') && $phase->numero === 1 && $phase->scrutins_count > 0)

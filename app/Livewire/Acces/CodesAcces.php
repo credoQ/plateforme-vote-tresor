@@ -6,6 +6,7 @@ use App\Actions\Acces\ArchiverCouponsAcces;
 use App\Actions\Acces\GenererCodesAcces;
 use App\Actions\Acces\ImprimerCodesAcces;
 use App\Enums\Acces\ModeConnexion;
+use App\Models\Export;
 use App\Models\Structure;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -163,18 +164,17 @@ class CodesAcces extends Component
             return;
         }
 
-        $this->dispatch('notifier', message: "Préparation de l’archive : {$nombre} coupon(s). Le bouton de téléchargement apparaît ici dès qu’elle est prête.", ton: 'succes');
+        $this->dispatch('export-demande');
+        $this->dispatch('notifier', message: "Préparation de l’archive : {$nombre} coupon(s). Vous la retrouverez ici et dans « Mes exports » dès qu’elle sera prête.", ton: 'succes');
     }
 
     /**
-     * État de l'archive de la personne connectée (en cours, prête, en échec), ou null.
-     *
-     * @return array{jeton: string, etat: string, fait: int, total: int, selection: bool}|null
+     * Dernière archive de coupons de la personne connectée (en cours, prête, en échec), ou null.
      */
     #[Computed]
-    public function archive(): ?array
+    public function archive(): ?Export
     {
-        return app(ArchiverCouponsAcces::class)->etat((int) Auth::id());
+        return app(ArchiverCouponsAcces::class)->derniere((int) Auth::id());
     }
 
     public function regenerer(int $compte, GenererCodesAcces $generer): void

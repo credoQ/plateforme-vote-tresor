@@ -3,6 +3,7 @@
 namespace App\Jobs\Acces;
 
 use App\Actions\Acces\ArchiverCouponsAcces;
+use App\Actions\Suivi\PreparerExports;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -23,19 +24,19 @@ class PreparerArchiveCoupons implements ShouldBeEncrypted, ShouldQueue
     /**
      * @param  list<array{compte: int, structure: string, chemin: string}>  $plan
      */
-    public function __construct(public string $jeton, public int $auteurId, public array $plan, public int $position = 0) {}
+    public function __construct(public int $exportId, public array $plan, public int $position = 0) {}
 
     public function handle(ArchiverCouponsAcces $archiver): void
     {
-        $suivante = $archiver->traiterPaquet($this->jeton, $this->auteurId, $this->plan, $this->position);
+        $suivante = $archiver->traiterPaquet($this->exportId, $this->plan, $this->position);
 
         if ($suivante !== null) {
-            self::dispatch($this->jeton, $this->auteurId, $this->plan, $suivante);
+            self::dispatch($this->exportId, $this->plan, $suivante);
         }
     }
 
     public function failed(?Throwable $erreur): void
     {
-        app(ArchiverCouponsAcces::class)->echouer($this->jeton, $this->auteurId);
+        app(PreparerExports::class)->echouer($this->exportId);
     }
 }

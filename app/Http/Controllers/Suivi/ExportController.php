@@ -2,20 +2,22 @@
 
 namespace App\Http\Controllers\Suivi;
 
-use App\Actions\Documents\CodeQr;
 use App\Actions\Documents\LienVerification;
 use App\Actions\Documents\LignesExport;
+use App\Actions\Documents\TableauPdf;
 use App\Enums\Acces\CodeRole;
 use App\Enums\Scrutins\StatutScrutin;
 use App\Http\Controllers\Controller;
+use App\Models\Export;
 use App\Models\Scrutin;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Writer;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -28,7 +30,7 @@ class ExportController extends Controller
 
     public function __construct(
         private LignesExport $lignesExport,
-        private CodeQr $codeQr,
+        private TableauPdf $tableauPdf,
         private LienVerification $lien,
     ) {}
 
@@ -56,6 +58,21 @@ class ExportController extends Controller
         ['entete' => $entete, 'lignes' => $lignes] = $this->lignesExport->resultats($scrutin);
 
         return $this->exporter($request, 'resultats', $scrutin, "resultats-{$scrutin->code}", 'Résultats', $entete, $lignes);
+    }
+
+    /**
+     * Archive de « Mes exports » (coupons, documents d'une phase) : téléchargeable par son seul auteur, autant de fois
+     * que nécessaire jusqu'à son expiration (Export::DUREE_HEURES).
+     */
+    public function telecharger(Request $request, Export $export): BinaryFileResponse
+    {
+        abort_unless($export->user_id === $request->user()->id, 403);
+        abort_unless($export->telechargeable(), 404);
+
+        $export->vu_le ??= now();
+        $export->save();
+
+        return response()->download(Storage::disk('local')->path($export->cheminArchive()), $export->nom_fichier, ['Content-Type' => 'application/zip', 'Cache-Control' => 'no-store, private']);
     }
 
     /**
@@ -103,18 +120,9 @@ class ExportController extends Controller
         $edition = now();
         $verification = $this->lien->export($type, $scrutin, $this->lignesExport->empreinte($lignes), count($lignes), $edition, $perimetre);
 
-        $pdf = Pdf::loadView('exports.tableau', [
-            'titre' => $titre,
-            'sousTitre' => $scrutin->phase->libelle.' · '.$scrutin->libelle,
-            'type' => $titre,
-            'entete' => $entete,
-            'lignes' => $lignes,
-            'qr' => $this->codeQr->dataUri($verification),
-            'editeLe' => $edition,
-            'editePar' => $request->user()->name,
-        ])->setPaper('a4');
+        $pdf = $this->tableauPdf->handle($titre, $scrutin->phase->libelle.' · '.$scrutin->libelle, $entete, $lignes, $edition, $request->user()->name, $verification);
 
-        return response($pdf->output(), 200, [
+        return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$fichier.'"',
         ]);

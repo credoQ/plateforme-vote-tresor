@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Http\Acces;
 
-use App\Actions\Acces\ArchiverCouponsAcces;
 use App\Actions\Acces\DemanderCodeConnexion;
 use App\Actions\Acces\GenererCodesAcces;
 use App\Actions\Acces\ImprimerCodesAcces;
@@ -11,6 +10,7 @@ use App\Enums\Audit\ActionAuditee;
 use App\Livewire\Acces\CodesAcces;
 use App\Livewire\Acces\Connexion;
 use App\Models\Agent;
+use App\Models\Export;
 use App\Models\JournalAudit;
 use App\Models\Structure;
 use App\Models\User;
@@ -173,7 +173,8 @@ class CodesAccesTest extends TestCase
 
     /**
      * Archive ZIP préparée en file d'attente : un dossier par structure d'affectation, un PDF par personne, pour
-     * tous ou pour la sélection ; réservée au comité, téléchargeable deux heures et tracée au journal (R56).
+     * tous ou pour la sélection ; réservée au comité, rangée dans « Mes exports », téléchargeable deux heures par son
+     * seul auteur et tracée au journal (R56).
      */
     public function test_prepare_un_zip_avec_un_pdf_par_personne_et_un_dossier_par_structure(): void
     {
@@ -184,33 +185,36 @@ class CodesAccesTest extends TestCase
         app(GenererCodesAcces::class)->handle();
         $this->actingAs($this->comite);
 
-        $this->get(route('codes-acces.archive'))->assertNotFound();
-        Livewire::test(CodesAcces::class)->call('preparerArchive')->assertDispatched('notifier')
+        Livewire::test(CodesAcces::class)->call('preparerArchive')->assertDispatched('notifier')->assertDispatched('export-demande')
             ->assertSee('Archive prête')->assertSee('3 coupon(s)');
 
-        $reponse = $this->get(route('codes-acces.archive'))->assertOk()->assertDownload('coupons-par-structure.zip');
+        $archive = Export::sole();
+        $reponse = $this->get(route('exports.telecharger', $archive))->assertOk()->assertDownload('coupons-par-structure.zip');
         $fichiers = $this->contenuDuZip($reponse->baseResponse->getFile()->getPathname());
         $this->assertCount(1, preg_grep('~^DIA - .+/104455 - .+\.pdf$~', $fichiers));
         $this->assertCount(1, preg_grep('~^DR - .+/107777 - Awa Dossou\.pdf$~', $fichiers));
         $this->assertCount(3, $fichiers, 'Un PDF par compte qui a un code : comité, électeur, agent de la DR.');
-        $this->get(route('codes-acces.archive'))->assertOk();
+        $this->get(route('exports.telecharger', $archive))->assertOk();
 
         Livewire::test(CodesAcces::class)->set('selection', [(string) $autre->id])->call('preparerArchive', true);
-        $this->assertSame(['DR - Direction'], array_map(fn ($f) => substr($f, 0, 14), $this->contenuDuZip($this->get(route('codes-acces.archive'))->baseResponse->getFile()->getPathname())));
+        $selection = Export::latest('id')->first();
+        $this->assertSame(['DR - Direction'], array_map(fn ($f) => substr($f, 0, 14), $this->contenuDuZip($this->get(route('exports.telecharger', $selection))->baseResponse->getFile()->getPathname())));
         $this->assertSame(
             [['lot' => 'archive', 'nombre' => 3], ['lot' => 'archive sélection', 'nombre' => 1]],
             JournalAudit::where('action', ActionAuditee::CodesAccesImprimes->value)->orderBy('id')->get()->pluck('details')->all(),
         );
 
-        $this->travel(ArchiverCouponsAcces::DUREE_HEURES * 60 + 1)->minutes();
-        $this->get(route('codes-acces.archive'))->assertNotFound();
-        $this->artisan('acces:purger-archives')->expectsOutputToContain('1 archive(s) supprimée(s)')->assertSuccessful();
-        $this->assertSame([], Storage::disk('local')->allFiles('coupons'), 'L’archive expirée est supprimée du serveur.');
+        $this->actingAs(User::factory()->avecRoles(CodeRole::Administrateur)->create())->get(route('exports.telecharger', $archive))->assertForbidden();
+        $this->actingAs($this->electeur)->get(route('exports.telecharger', $archive))->assertForbidden();
+        $this->actingAs($this->comite);
+
+        $this->travel(Export::DUREE_HEURES * 60 + 1)->minutes();
+        $this->get(route('exports.telecharger', $archive))->assertNotFound();
+        $this->artisan('archives:purger')->expectsOutputToContain('2 archive(s) supprimée(s)')->assertSuccessful();
+        $this->assertSame([], Storage::disk('local')->allFiles('exports'), 'Les archives expirées sont supprimées du serveur.');
 
         $autre->forceFill(['code_acces' => null, 'code_acces_genere_le' => null])->save();
         Livewire::test(CodesAcces::class)->set('selection', [(string) $autre->id])->call('preparerArchive', true)->assertDispatched('erreur');
-
-        $this->actingAs($this->electeur)->get(route('codes-acces.archive'))->assertForbidden();
     }
 
     /**

@@ -50,6 +50,7 @@ class NavigationComposer
             'Suivi' => [
                 ['tableau-de-bord', 'layout-dashboard', 'Tableau de bord', route('tableau-de-bord'), $utilisateur->can('observer') || $utilisateur->can('controler-listes')],
                 ['journal', 'shield-check', 'Journal d’audit', route('journal'), $utilisateur->can('observer')],
+                ['exports', 'folder-archive', 'Mes exports', route('exports.index'), $utilisateur->can('observer')],
             ],
             'Administration' => [
                 ['agents', 'id-card', $utilisateur->aLeRole(CodeRole::Administrateur, CodeRole::Comite, CodeRole::Observateur) ? 'Agents' : 'Agents de ma structure', route('agents.index'), $utilisateur->can('viewAny', Agent::class)],

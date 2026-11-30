@@ -49,6 +49,9 @@
                 @if ($affectationUtilisateur)
                     <span class="affectation"><i data-lucide="map-pin"></i>Affectation : <strong>{{ $affectationUtilisateur->structure->libelle }}</strong></span>
                 @endif
+                @can('observer')
+                    <livewire:suivi.indicateur-exports />
+                @endcan
                 <div class="menu-profil" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape.window="ouvert = false">
                     <button type="button" class="profil" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu" aria-controls="menu-profil">
                         <span class="avatar">{{ $initiales }}</span>

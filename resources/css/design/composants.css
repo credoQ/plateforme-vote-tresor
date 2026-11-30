@@ -88,6 +88,16 @@
   .menu-profil__deconnexion { background: var(--tr-erreur-50); color: var(--tr-erreur-700); font-weight: 600; }
   .menu-profil__deconnexion svg { color: currentColor; }
   .menu-profil__deconnexion:hover { background: var(--tr-erreur-100); }
+  /* Indicateur « Mes exports » de l'en-tête : roue pendant une préparation, point quand une archive attend. */
+  .menu-exports { position: relative; }
+  .menu-exports .icone-bouton .roue { width: 16px; height: 16px; color: var(--tr-primaire); }
+  .menu-exports__panneau { width: 360px; max-width: calc(100vw - 32px); }
+  .menu-exports__ligne { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: var(--tr-rayon); }
+  .menu-exports__ligne:hover { background: var(--tr-surface-2); }
+  .menu-exports__texte { min-width: 0; flex: 1; }
+  .menu-exports__texte strong { display: block; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-exports__texte small { display: block; font-size: 12px; color: var(--tr-texte-2); }
+  .menu-exports__vide { padding: 14px 10px; font-size: 13px; color: var(--tr-texte-2); }
   .interrupteur { position: relative; width: 32px; height: 18px; margin-left: auto; flex: none; border-radius: 9px; background: var(--tr-gris-300); transition: background .15s; }
   .interrupteur::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--tr-surface); transition: translate .15s; }
   [data-theme="sombre"] .interrupteur { background: var(--tr-primaire); }

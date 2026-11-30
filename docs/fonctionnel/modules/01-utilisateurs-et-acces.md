@@ -22,6 +22,7 @@ Ce module assure la gestion des comptes, des profils et des niveaux d’accès �
 - [x] Écrans : connexion (matricule), code de connexion, accueil, administration des comptes
 - [x] Commandes `acces:creer-administrateur login nom email` et `acces:generer-comptes` (comptes électeurs des agents en service, liste des agents sans adresse e-mail)
 - [x] Mode de connexion « code imprimé » (`CONNEXION_MODE=code_imprime`, exception à R42) : un code personnel par compte, chiffré, valable pour l'édition ; écran « Codes d'accès » (comité, administrateur) pour générer les codes manquants, régénérer un code perdu et imprimer les coupons (électeurs par structure, comptes de gestion à part, coupon individuel, sélection par cases à cocher et filtre par structure) ou les télécharger en archive ZIP préparée en file d'attente (un dossier par structure, un PDF par personne), tracé au journal ; aucun e-mail envoyé dans ce mode
+- [x] Commande `php artisan acces:nouveau-code <identifiant>` : donne un nouveau code personnel à un compte (administrateur qui a perdu le sien, par exemple) et l'affiche ; l'ancien code cesse de fonctionner, la régénération est tracée au journal
 - [x] Tests des règles R1 à R4, R32 et R42
 
 ## Acteurs

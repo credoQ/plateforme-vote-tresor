@@ -72,6 +72,34 @@ class CodesAccesTest extends TestCase
     }
 
     /**
+     * R42 (exception), essais : avec le code libre, n'importe quel code ouvre un compte actif, même sans code généré ;
+     * un compte désactivé ou inconnu reste refusé ; un administrateur ou un membre du comité doit saisir son vrai code.
+     */
+    public function test_avec_le_code_libre_n_importe_quel_code_ouvre_un_compte_actif(): void
+    {
+        config(['auth.code_libre' => true]);
+        User::factory()->avecRoles(CodeRole::Administrateur)->create(['login' => 'ADMIN', 'code_acces' => 'ABCD2345']);
+        $this->comite->forceFill(['login' => 'COMITE1', 'code_acces' => 'EFGH6789'])->save();
+
+        foreach (['ADMIN' => 'ABCD-2345', 'COMITE1' => 'EFGH-6789'] as $login => $vraiCode) {
+            Livewire::test(Connexion::class)->set('login', $login)->set('code', 'ZZZZ-9999')->call('seConnecter')->assertHasErrors('code');
+            $this->assertGuest();
+            Livewire::test(Connexion::class)->set('login', $login)->set('code', $vraiCode)->call('seConnecter')->assertHasNoErrors();
+            auth()->logout();
+        }
+
+        Livewire::test(Connexion::class)->set('login', '104455')->set('code', 'ZZZZ-9999')->call('seConnecter')
+            ->assertHasNoErrors()->assertRedirect();
+        $this->assertAuthenticatedAs($this->electeur);
+
+        auth()->logout();
+        $this->electeur->update(['actif' => false]);
+        Livewire::test(Connexion::class)->set('login', '104455')->set('code', 'ZZZZ-9999')->call('seConnecter')->assertHasErrors('code');
+        Livewire::test(Connexion::class)->set('login', '999999')->set('code', 'ZZZZ-9999')->call('seConnecter')->assertHasErrors('code');
+        $this->assertGuest();
+    }
+
+    /**
      * Le composant garde une seule racine dans les deux modes : un commentaire de Livewire hors de la racine fait
      * perdre son état au composant à la première requête (« Snapshot missing »).
      */

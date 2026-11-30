@@ -27,7 +27,7 @@
                             <button type="button" class="btn btn-secondaire btn--sm" x-on:click="$refs.fichier.click()"><i data-lucide="folder-open"></i>{{ $fichier ? 'Choisir un autre fichier' : 'Choisir un fichier' }}</button>
                             <input id="fichier-agents" type="file" class="sr-only" x-ref="fichier" wire:model="fichier" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Choisir le fichier des agents">
                             <span class="aide" wire:loading wire:target="fichier">Envoi du fichier…</span>
-                            <span class="aide" wire:loading.remove wire:target="fichier">Classeur Excel (.xlsx) ou CSV, 10 Mo au plus, avec une ligne d’en-tête.</span>
+                            <span class="aide" wire:loading.remove wire:target="fichier">Classeur Excel (.xlsx) ou CSV, 10 Mo au plus, avec une ligne d’en-tête. La liste des agents de la DGTCP par structure est acceptée telle quelle.</span>
                         </div>
                         @error('fichier')<p class="erreur-champ">{{ $message }}</p>@enderror
 
@@ -97,6 +97,19 @@
                     @if ($this->import['nombre_rejets'] > count($this->import['rejets']))
                         <p class="aide modale__corps">Seules les {{ count($this->import['rejets']) }} premières lignes rejetées sont affichées.</p>
                     @endif
+                @endif
+
+                @if (($this->import['remarques'] ?? []) !== [])
+                    <div class="tableau-defilant modale__tableau">
+                        <table class="tableau">
+                            <thead><tr><th>Ligne reprise</th><th>Remarque</th></tr></thead>
+                            <tbody>
+                                @foreach ($this->import['remarques'] as $ligne => $remarque)
+                                    <tr wire:key="remarque-{{ $ligne }}"><td>{{ $ligne }}</td><td>{{ $remarque }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
 
                 <div class="modale__pied">

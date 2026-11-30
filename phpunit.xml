@@ -36,5 +36,6 @@
         <env name="PREMIER_ADMIN_NOM" value=""/>
         <env name="PREMIER_ADMIN_EMAIL" value=""/>
         <env name="CONNEXION_CODE_LIBRE" value="false"/>
+        <env name="CONNEXION_MODE" value="email"/>
     </php>
 </phpunit>

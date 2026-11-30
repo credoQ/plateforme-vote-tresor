@@ -27,6 +27,9 @@ Ce module permet l’enregistrement des agents et la tenue de leurs affectations
 - [x] Adresse e-mail facultative pour l'agent (valide quand elle est saisie) : sans adresse, il se connecte par code imprimé ; toujours obligatoire à la création d'un compte utilisateur de gestion
 - [x] Fenêtre « Importer un fichier » sur la liste des agents (administrateur) : dépôt d'un fichier Excel ou CSV (matricule, nom, prénom, sexe, code de la structure ; e-mail et autres colonnes facultatifs), import en file d'attente (agents, comptes électeurs, affectations), progression, bilan et lignes rejetées avec leur motif
 - [ ] Format exact de l'export du SI RH, à obtenir
+- [x] Commande `php artisan agents:convertir-liste-dgtcp liste.xlsx agents.csv [--importer]` : convertit la liste des agents de la DGTCP par structure (feuilles « SERVICES CENTRAUX », « POSTES COMPTABLES », « TMIE ») au format de l'import ; la structure vient de la colonne « Direction », la Trésorerie communale de la fonction quand elle la nomme, sinon la TD ; le grade n'est pas repris
+- [x] Import à l'écran de la liste des agents de la DGTCP telle quelle : le classeur est reconnu à ses feuilles et converti avant l'import ; le bilan renvoie aux feuilles et lignes du classeur, avec les agents non repris et les remarques
+- [x] Fonction de l'agent portée à 255 caractères (intitulés complets des trésoriers ministériels)
 
 ## Acteurs
 

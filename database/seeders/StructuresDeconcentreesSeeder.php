@@ -15,8 +15,8 @@ use Illuminate\Support\Str;
  *
  * - Pôle départemental (R7, R9) : une Trésorerie départementale par département et une Trésorerie communale
  *   par commune (article 78), rattachée à la TD de son département (R8).
- * - Pôle structures (R7, R10) : les Trésoreries des Ministères et Institutions de l'État (TMIE) de l'export SIGFP
- *   et l'Agence comptable de la Dette, structures électorales autonomes sans rattachement.
+ * - Pôle structures (R7, R8, R10) : une seule structure électorale TMIE (Trésoreries des Ministères et Institutions
+ *   de l'État), à laquelle les trésoreries ministérielles de la liste des agents sont rattachées comme services.
  *
  * Idempotent : les lignes sont repérées par leur code. À exécuter après ReferentielSeeder.
  */
@@ -43,48 +43,29 @@ class StructuresDeconcentreesSeeder extends Seeder
     ];
 
     /**
-     * TMIE de l'export SIGFP des postes comptables : code SIGFP => [sigle, libellé].
+     * Trésoreries ministérielles de la liste des agents de la DGTCP (feuille « TMIE ») : code court (premier sigle)
+     * => libellé tel qu'il y est écrit. Elles sont rattachées comme services à l'unique structure électorale TMIE :
+     * leurs agents votent ensemble.
      *
-     * @var array<string, array{string, string}>
+     * @var array<string, string>
      */
-    public const TMIE = [
-        'TFI0003' => ['MEF', "TMIE Ministère de l'Economie et des Finances"],
-        'TFI0004' => ['MAEC', 'TMIE MAEC'],
-        'TFI0005' => ['MD', 'TMIE Ministère de la Défense'],
-        'TFI0007' => ['MEMP', 'TMIE MEMP'],
-        'TFI0008' => ['MESRS', 'TMIE MESRS'],
-        'TFI0009' => ['MESTFP', 'TMIE MESTFP'],
-        'TFI0010' => ['MIT', 'TMIE MIT'],
-        'TFI0011' => ['MDGL', 'TMIE Ministère de la Décentralisation et de la Gouvernance Locale'],
-        'TFI0013' => ['MPMEPE', 'TMIE MPMEPE'],
-        'TFI0014' => ['MIC', 'TMIE MIC'],
-        'TFI0015' => ['MTFP', 'TMIE MTFP'],
-        'TFI0016' => ['MS', 'TMIE Ministère de la Santé'],
-        'TFI0017' => ['MPD', 'TMIE MPD'],
-        'TFI0018' => ['MJL', 'TMIE MJL'],
-        'TFI0020' => ['MISP', 'TMIE MISP'],
-        'TFI0021' => ['MASM', 'TMIE MASM'],
-        'TFI0022' => ['MAEP', 'TMIE MAEP'],
-        'TFI0023' => ['MCVDD', 'TMIE MCVDD'],
-        'TFI0024' => ['MEM', 'TMIE MEM'],
-        'TFI1300' => ['ME', "TMIE Ministère de l'Energie"],
-        'TFI1301' => ['MEEM', 'TMIE MEEM'],
-        'TFI1302' => ['MND', 'TMIE Ministère du Numérique et de la Digitalisation'],
-        'TFI1303' => ['HCJ', 'TMIE Haute Cour de Justice'],
-        'TFI1304' => ['CS', 'TMIE Cour Suprême'],
-        'TFI1305' => ['MR', 'TMIE Médiateur de la République'],
-        'TFI1306' => ['HAAC', "TMIE Haute Autorité de l'Audiovisuelle et de la Communication"],
-        'TFI1307' => ['APDP', 'TMIE Autorité de Protection des Données à Caractère Personnel'],
-        'TFI1308' => ['AN', 'TMIE Assemblée Nationale'],
-        'TFI1309' => ['CENA', 'TMIE Commission Électorale Nationale Autonome'],
-        'TFI1310' => ['CC', 'TMIE Cour Constitutionnelle'],
-        'TFI1311' => ['CES', 'TMIE Conseil Economique et Social'],
-        'TFI1312' => ['SPORTS', 'TMIE Ministère des Sports'],
-        'TFI1313' => ['MCVT', 'TMIE MCVT'],
-        'TFI1314' => ['MTCA', 'TMIE Ministère du Tourisme, de la Culture et des Arts'],
-        'TFI1315' => ['PR', 'TMIE Présidence de la République'],
-        'TFI1316' => ['CBDH', "TMIE Commission Béninoise des Droits de l'Homme"],
-        'TFI1317' => ['CDC', 'TMIE Cour des comptes'],
+    public const TRESORERIES_MINISTERIELLES = [
+        'TM-MAEP' => 'TM MAEP_MTDISNIA_MCM',
+        'TM-MAE' => 'TM MAE_MEFC',
+        'TM-MCVTDD' => 'TM MCVTDD_CBDH',
+        'TM-MDGL' => 'TM MDGL_CES',
+        'TM-MEEM' => 'TM MEEM_MTCEIPIP_MCIFE',
+        'TM-MEFBFP' => 'TM MEFBFP_AN_CENA',
+        'TM-MEFFM' => 'TM MEFFM_MTCA',
+        'TM-MEFMREGD' => 'TM MEFMREGD',
+        'TM-MEMP' => 'TM MEMP_HCJ_MR',
+        'TM-MESRS' => 'TM MESRS_HAAC',
+        'TM-MES' => 'TM MES_MJL',
+        'TM-MFAS' => 'TM MFAS_MSEC',
+        'TM-MISP' => 'TM MISP_COUR SUPR_COUR COMPT',
+        'TM-MPMEPEFP' => 'TM MPMEPEFP_COUR CONS',
+        'TM-MS' => 'TM MS',
+        'TM-PR' => 'TM PR_DEF NAT_AUT PROT DONNEES A CAR PERS',
     ];
 
     /**
@@ -133,21 +114,24 @@ class StructuresDeconcentreesSeeder extends Seeder
             }
         }
 
-        foreach (self::TMIE as [$sigle, $libelle]) {
-            Structure::updateOrCreate(['code' => 'TMIE-'.$sigle], [
-                'sigle' => 'TMIE '.$sigle,
+        $tmie = Structure::updateOrCreate(['code' => 'TMIE'], [
+            'sigle' => 'TMIE',
+            'libelle' => "Trésoreries des Ministères et Institutions de l'État",
+            'niveau' => Structure::NIVEAU_STRUCTURE_ELECTORALE,
+            'type_structure_id' => $types[CodeTypeStructure::Tmie->value],
+            'departement_id' => null,
+            'structure_parente_id' => null,
+        ]);
+
+        foreach (self::TRESORERIES_MINISTERIELLES as $code => $libelle) {
+            Structure::updateOrCreate(['code' => $code], [
+                'sigle' => 'TM',
                 'libelle' => $libelle,
-                'niveau' => Structure::NIVEAU_STRUCTURE_ELECTORALE,
+                'niveau' => Structure::NIVEAU_SERVICE,
                 'type_structure_id' => $types[CodeTypeStructure::Tmie->value],
+                'structure_parente_id' => $tmie->id,
             ]);
         }
-
-        Structure::updateOrCreate(['code' => 'ACD'], [
-            'sigle' => 'ACD',
-            'libelle' => 'Agence comptable de la Dette',
-            'niveau' => Structure::NIVEAU_STRUCTURE_ELECTORALE,
-            'type_structure_id' => $types[CodeTypeStructure::Acd->value],
-        ]);
     }
 
     public static function codeTresorerieCommunale(string $commune): string

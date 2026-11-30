@@ -46,17 +46,23 @@ class StructuresDeconcentreesSeederTest extends TestCase
     }
 
     /**
-     * R7, R10 : les TMIE et l'ACD sont des structures électorales autonomes du pôle structures, sans département.
+     * R8, R10 : une seule structure électorale TMIE, du pôle structures ; les trésoreries ministérielles y sont
+     * rattachées comme services et votent avec elle.
      */
-    public function test_r10_cree_les_tmie_et_l_acd_dans_le_pole_structures(): void
+    public function test_r10_rattache_les_tresoreries_ministerielles_a_l_unique_tmie(): void
     {
         $this->seed(StructuresDeconcentreesSeeder::class);
 
-        $structures = $this->duType(CodeTypeStructure::Tmie)->get()->merge($this->duType(CodeTypeStructure::Acd)->get());
-
-        $this->assertCount(count(StructuresDeconcentreesSeeder::TMIE) + 1, $structures);
-        $this->assertTrue($structures->every(fn (Structure $s) => $s->departement_id === null && $s->structure_parente_id === null));
+        $tmie = Structure::where('code', 'TMIE')->sole();
+        $this->assertSame(Structure::NIVEAU_STRUCTURE_ELECTORALE, $tmie->niveau);
+        $this->assertNull($tmie->departement_id);
+        $this->assertSame(1, $this->duType(CodeTypeStructure::Tmie)->electorales()->count());
         $this->assertSame(0, $this->duType(CodeTypeStructure::Tmie)->duPole(CodePoleElectoral::Departemental)->count());
+
+        $services = $tmie->structuresFilles()->get();
+        $this->assertCount(count(StructuresDeconcentreesSeeder::TRESORERIES_MINISTERIELLES), $services);
+        $this->assertTrue($services->every(fn (Structure $s) => $s->niveau === Structure::NIVEAU_SERVICE));
+        $this->assertSame('TMIE', Structure::where('code', 'TM-MEFBFP')->sole()->structureParente->code);
     }
 
     public function test_une_seconde_execution_ne_cree_aucun_doublon(): void

@@ -19,12 +19,13 @@ Ce module permet de décrire l’organisation de la DGTCP.
 - [x] Modèles `PoleElectoral`, `TypeStructure`, `Departement`, `Structure`, avec les portées `electorales()` et `duPole()`
 - [x] Action `EnregistrerStructure` : règles R5, R8 et R9, messages d'erreur en français
 - [x] `ReferentielSeeder` : 2 pôles, 6 types et 12 départements
-- [x] `StructuresCentralesSeeder` : Cabinet, IGS et cellules (autonomes, non rattachées au Cabinet), directions techniques, dont la DPCP et la TGE (directions du pôle structures), selon l'AOF de 2022
-- [x] `StructuresDeconcentreesSeeder` : réseau comptable des services extérieurs (AOF, section 5) : 12 TD, 77 Trésoreries communales (une par commune, rattachée à la TD de son département), 37 TMIE de l'export SIGFP et l'ACD
+- [x] `StructuresCentralesSeeder` : Cabinet, IGS et cellules (autonomes, non rattachées au Cabinet), directions techniques, dont la DPCP et la TGE (directions du pôle structures), selon l'AOF de 2022, plus la Cellule du contrôle interne de la liste des agents de la DGTCP
+- [x] `StructuresDeconcentreesSeeder` : réseau comptable des services extérieurs (AOF, section 5) : 12 TD, 77 Trésoreries communales (une par commune, rattachée à la TD de son département), une seule structure électorale TMIE, à laquelle les 16 trésoreries ministérielles de la liste des agents de la DGTCP sont rattachées comme services (elles votent avec la TMIE)
 - [x] Tests des règles R7 à R10
 - [x] Écrans d'administration du référentiel : liste filtrable (type, département, statut), fiche avec structures rattachées et agents en service, création, modification, désactivation et réactivation par l'administrateur, tracées au journal ; consultation par le comité et l'observateur. Les types, pôles et départements sont consultables (onglet « Types et départements ») ; leurs codes sont fixés par R6, R7 et R9
 - [x] Contrôles ajoutés : pas de rattachement en boucle (R8), pas de désactivation d'une structure qui a des agents en service ou des structures rattachées actives
 - [x] Chargement des TMIE et des Trésoreries communales (`StructuresDeconcentreesSeeder`)
+- [x] Structures de production alignées sur la liste des agents de la DGTCP par structure (30/11/2026) ; seeders de test et de démonstration supprimés : `db:seed` ne charge que le référentiel, les rôles et le premier administrateur
 
 ## Acteurs
 

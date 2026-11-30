@@ -8,8 +8,8 @@ use App\Models\TypeStructure;
 use Illuminate\Database\Seeder;
 
 /**
- * Structures centrales de la DGTCP (AOF, arrêté n° 125 du 21 janvier 2022) : Cabinet, IGS, cellules et directions
- * techniques, dont la DPCP et la TGE. Toutes relèvent du pôle structures (R7) et constituent chacune leur propre
+ * Structures centrales de la DGTCP (AOF, arrêté n° 125 du 21 janvier 2022, et liste des agents de la DGTCP par
+ * structure, feuille « SERVICES CENTRAUX ») : Cabinet, IGS, cellules et directions techniques, dont la DPCP et la TGE. Toutes relèvent du pôle structures (R7) et constituent chacune leur propre
  * structure électorale, sans rattachement : l'IGS et les cellules ont leur propre point focal, indépendant du Cabinet (R4, R10).
  *
  * Idempotent : les lignes sont repérées par leur code. À exécuter après ReferentielSeeder.
@@ -27,6 +27,7 @@ class StructuresCentralesSeeder extends Seeder
         'IGS' => ['IGS', 'Inspection générale des services', CodeTypeStructure::Cellule],
         'CRDQ' => ['CRDQ', 'Cellule des réformes et de la démarche qualité', CodeTypeStructure::Cellule],
         'CSSI' => ['CSSI', "Cellule de sécurité des systèmes d'information", CodeTypeStructure::Cellule],
+        'CCI' => ['CCI', 'Cellule du contrôle interne', CodeTypeStructure::Cellule],
         'DAMF' => ['DAMF', 'Direction des Affaires monétaires et financières', CodeTypeStructure::DirectionCentrale],
         'DRC' => ['DRC', 'Direction de la Règlementation comptable', CodeTypeStructure::DirectionCentrale],
         'DIA' => ['DIA', "Direction de l'Informatique et des Archives", CodeTypeStructure::DirectionCentrale],

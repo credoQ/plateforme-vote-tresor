@@ -77,12 +77,15 @@ docker compose logs -f app
 ```
 
 Au premier démarrage, `app` migre la base. Il reste à charger le référentiel (structures, pôles, rôles)
-avec le premier administrateur décrit par `PREMIER_ADMIN_*` dans le `.env`, puis à importer les agents :
+avec le premier administrateur décrit par `PREMIER_ADMIN_*` dans le `.env`, puis à importer les agents. La liste
+des agents de la DGTCP par structure se dépose telle quelle dans la fenêtre « Importer un fichier » de la liste des
+agents ; en ligne de commande :
 
 ```bash
 docker compose exec app php artisan db:seed --force
-docker compose cp agents.xlsx app:/tmp/agents.xlsx
-docker compose exec app php artisan agents:importer /tmp/agents.xlsx
+docker compose cp "LISTE DGTCP PAR STRUCTURES.xlsx" app:/tmp/liste-dgtcp.xlsx
+docker compose exec app php artisan agents:convertir-liste-dgtcp /tmp/liste-dgtcp.xlsx /tmp/agents.csv --importer
+docker compose exec app rm /tmp/liste-dgtcp.xlsx /tmp/agents.csv
 docker compose exec app php artisan acces:generer-comptes
 ```
 

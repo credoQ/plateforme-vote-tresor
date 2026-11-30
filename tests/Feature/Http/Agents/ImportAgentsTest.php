@@ -12,6 +12,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 use Tests\TestCase;
 
 /**
@@ -50,6 +52,42 @@ class ImportAgentsTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('imports'), 'Le fichier déposé est supprimé après l’import.');
 
         Livewire::test(ImportAgents::class)->assertSet('ouvert', false)->call('nouvelImport')->assertDontSee('Agents créés')->assertSee('Déposez le fichier ici');
+    }
+
+    /**
+     * R12 : la liste des agents de la DGTCP par structure s'importe telle quelle ; le bilan renvoie à ses feuilles et lignes.
+     */
+    public function test_r12_importe_la_liste_des_agents_de_la_dgtcp_telle_quelle(): void
+    {
+        $this->actingAs($this->admin);
+        $entete = ['Matricule', 'Nom', 'Prénoms', 'Sexe', 'Grade actuel', 'Fonction', 'Direction'];
+        $chemin = tempnam(sys_get_temp_dir(), 'liste').'.xlsx';
+        $classeur = new Writer;
+        $classeur->openToFile($chemin);
+        foreach ([
+            'SERVICES CENTRAUX' => [[200001, 'AHOUANSOU', 'Clarisse', 'Féminin', 'A1', 'Chef service', "DIRECTION DE L'INFORMATIQUE ET DES ARCHIVES"], [200002, 'KIKI', 'Armand', 'Masculin', 'A1', 'Agent', 'DIRECTION INCONNUE']],
+            'POSTES COMPTABLES' => [[200003, 'LOKO', 'Rose', 'Féminin', 'B1', 'Trésorier communal de Atlantis', "TRESORERIE DEPARTEMENTALE DE L'ATLANTIQUE"]],
+            'TMIE' => [[200004, 'ADAM', 'Nassib', '', 'C1', 'Chef de section', 'TM MEFBFP_AN_CENA']],
+        ] as $nom => $lignes) {
+            $feuille = $nom === 'SERVICES CENTRAUX' ? $classeur->getCurrentSheet() : $classeur->addNewSheetAndMakeItCurrent();
+            $feuille->setName($nom);
+            $classeur->addRow(Row::fromValues($entete));
+            foreach ($lignes as $ligne) {
+                $classeur->addRow(Row::fromValues($ligne));
+            }
+        }
+        $classeur->close();
+        $fichier = UploadedFile::fake()->createWithContent('LISTE DGTCP PAR STRUCTURES.xlsx', (string) file_get_contents($chemin));
+        unlink($chemin);
+
+        Livewire::test(ImportAgents::class)->set('fichier', $fichier)->call('importer')
+            ->assertHasNoErrors()
+            ->assertSee('SERVICES CENTRAUX, ligne 3')->assertSee('structure « DIRECTION INCONNUE » non reconnue')
+            ->assertSee('TMIE, ligne 2')->assertSee('Sexe absent.')
+            ->assertSee('POSTES COMPTABLES, ligne 2')->assertSee('commune « ATLANTIS » inconnue');
+
+        $this->assertSame(['200001' => 'DIA', '200003' => 'TD-ATL'], Agent::orderBy('matricule')->get()->mapWithKeys(fn (Agent $a) => [$a->matricule => $a->affectationLe()->structure->code])->all());
+        $this->assertSame([], Storage::disk('local')->allFiles('imports'), 'Le classeur et sa conversion sont supprimés après l’import.');
     }
 
     public function test_signale_un_fichier_sans_colonne_obligatoire(): void

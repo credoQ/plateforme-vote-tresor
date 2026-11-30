@@ -28,7 +28,7 @@ class SuivreImportAgents
     public const REJETS_AFFICHES = 200;
 
     /**
-     * @return array{jeton: string, etat: string, fichier: string, lues: int, crees?: int, mis_a_jour?: int, affectations?: int, nombre_rejets?: int, rejets?: array<int, list<string>>, erreur?: string}|null
+     * @return array{jeton: string, etat: string, fichier: string, lues: int, crees?: int, mis_a_jour?: int, affectations?: int, nombre_rejets?: int, rejets?: array<int|string, list<string>>, remarques?: array<string, string>, erreur?: string}|null
      */
     public function etat(int $auteur): ?array
     {
@@ -67,6 +67,7 @@ class SuivreImportAgents
             'affectations' => $rapport->affectationsCreees,
             'nombre_rejets' => count($rapport->rejets),
             'rejets' => array_slice($rapport->rejets, 0, self::REJETS_AFFICHES, true),
+            'remarques' => array_slice($rapport->remarques, 0, self::REJETS_AFFICHES, true),
         ]);
     }
 

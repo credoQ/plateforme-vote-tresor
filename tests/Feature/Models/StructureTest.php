@@ -39,7 +39,7 @@ class StructureTest extends TestCase
         $this->assertCount(12 + 77, $departemental);
         $this->assertTrue($departemental->every(fn (string $code) => str_starts_with($code, 'TD-') || str_starts_with($code, 'TC-')));
         $this->assertContains('TGE', $structures);
-        $this->assertContains('ACD', $structures);
+        $this->assertContains('TMIE', $structures);
         $this->assertNotContains('TD-ATL', $structures);
     }
 }

@@ -199,6 +199,17 @@
             </ol>
         </section>
 
+        <section class="carte">
+            <div class="carte__entete"><h2>Page d’erreur (x-page-erreur, .page-erreur)</h2></div>
+            <div class="connexion__boite page-erreur">
+                <span class="pastille-icone page-erreur__icone"><i data-lucide="file-question"></i></span>
+                <div class="surtitre">Erreur 404</div>
+                <h2>Page introuvable</h2>
+                <p>Cette page n’existe pas ou a été déplacée. Vérifiez l’adresse saisie, ou repartez de l’accueil.</p>
+                <a href="#" class="btn btn-primaire connexion__bouton"><i data-lucide="house"></i>Retour à l’accueil</a>
+            </div>
+        </section>
+
         <section class="carte etape-courante">
             <div class="carte__entete"><span class="frise-phases__numero">Étape 2 sur 5</span><h2>Planifier le scrutin (.etape-courante)</h2></div>
             <div class="etape-courante__corps">

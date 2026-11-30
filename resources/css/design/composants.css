@@ -698,6 +698,10 @@
   .connexion__aide { display: flex; gap: 10px; margin-top: 20px; padding: 12px 14px; border-radius: var(--tr-rayon); background: var(--tr-surface-2); border: 1px solid var(--tr-bordure-legere); font-size: 12px; line-height: 18px; color: var(--tr-texte-2); }
   .connexion__aide svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
   .connexion__attente { color: var(--tr-texte-2); }
+  /* Pages d'erreur HTTP (x-page-erreur), dans le gabarit des écrans hors connexion. */
+  .page-erreur__icone { width: 56px; height: 56px; margin-bottom: 20px; }
+  .page-erreur__icone svg { width: 26px; height: 26px; }
+  .page-erreur h2 { margin-top: 6px; }
   .connexion__attente strong { color: var(--tr-texte); }
   .champ--grand { height: 48px; font-size: 16px; font-weight: 600; letter-spacing: .04em; }
   .etape-connexion { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }

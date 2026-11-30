@@ -191,6 +191,7 @@ class Connexion extends Component
 
     public function render(): View
     {
-        return view('livewire.acces.connexion', ['codeImprime' => ModeConnexion::codeImprime()]);
+        // Période d'essai (CONNEXION_CODE_LIBRE) : un bandeau l'annonce, et disparaît dès que le réglage est retiré.
+        return view('livewire.acces.connexion', ['codeImprime' => ModeConnexion::codeImprime(), 'codeLibre' => (bool) config('auth.code_libre')]);
     }
 }

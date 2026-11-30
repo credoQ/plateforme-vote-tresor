@@ -72,12 +72,18 @@ class CodesAccesTest extends TestCase
     }
 
     /**
-     * R42 (exception), essais : avec le code libre, n'importe quel code ouvre un compte actif, même sans code généré ;
+     * R42 (exception), essais : avec le code libre, un bandeau l'annonce sur la page de connexion, et n'importe quel code
+     * ouvre un compte actif, même sans code généré ;
      * un compte désactivé ou inconnu reste refusé ; un administrateur ou un membre du comité doit saisir son vrai code.
      */
     public function test_avec_le_code_libre_n_importe_quel_code_ouvre_un_compte_actif(): void
     {
+        $this->get(route('login'))->assertDontSee('Période d’essai');
         config(['auth.code_libre' => true]);
+        $this->get(route('login'))->assertSee('Période d’essai')->assertSee('n’importe quel code (par exemple 1234-5678)');
+        config(['auth.mode_connexion' => 'email']);
+        $this->get(route('login'))->assertSee('n’importe quel code à 6 chiffres (par exemple 123456)');
+        config(['auth.mode_connexion' => 'code_imprime']);
         User::factory()->avecRoles(CodeRole::Administrateur)->create(['login' => 'ADMIN', 'code_acces' => 'ABCD2345']);
         $this->comite->forceFill(['login' => 'COMITE1', 'code_acces' => 'EFGH6789'])->save();
 

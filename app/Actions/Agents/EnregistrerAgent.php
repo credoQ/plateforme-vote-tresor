@@ -42,7 +42,7 @@ class EnregistrerAgent
             'date_prise_service' => ['nullable', 'date'],
             'telephone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
-            'fonction' => ['nullable', 'string', 'max:150'],
+            'fonction' => ['nullable', 'string', 'max:255'],
             'statut' => ['nullable', 'string', 'max:60'],
         ], [
             'matricule.unique' => 'Ce matricule est déjà attribué à un autre agent.',

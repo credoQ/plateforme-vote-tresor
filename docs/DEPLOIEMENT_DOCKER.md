@@ -155,6 +155,7 @@ docker compose up -d --force-recreate app worker worker-codes scheduler
 | État des conteneurs | `docker compose ps` |
 | Journaux | `docker compose logs -f app worker worker-codes scheduler` |
 | Une commande artisan | `docker compose exec app php artisan ...` |
+| Nouveau code d'un compte (code perdu) | `docker compose exec app php artisan acces:nouveau-code ADMIN` |
 | Tâches en échec | écran « Tâches en échec » (administrateur), ou `docker compose exec app php artisan queue:failed` |
 | Console PostgreSQL | `docker compose exec db psql -U femme_modele -d femme_modele` |
 | Sauvegarde immédiate | `docker compose exec -T db pg_dump -U femme_modele -Fc femme_modele > sauvegardes/manuelle.dump` |

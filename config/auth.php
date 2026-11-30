@@ -119,8 +119,11 @@ return [
     | Code de connexion libre (essais uniquement)
     |--------------------------------------------------------------------------
     |
-    | À true, n'importe quel code est accepté après la demande d'un code, sans
-    | lire l'e-mail. Réservé aux essais : à remettre à false avant une édition réelle.
+    | À true, n'importe quel code est accepté : en mode « email », après la
+    | demande d'un code, sans lire l'e-mail ; en mode « code_imprime », sans
+    | coupon, pour tout compte actif sauf un administrateur ou un membre du
+    | comité, qui garde son vrai code. Réservé aux essais : à remettre à false
+    | avant une édition réelle.
     |
     */
 

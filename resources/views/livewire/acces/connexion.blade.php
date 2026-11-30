@@ -1,6 +1,16 @@
 {{-- Une seule racine, toujours présente : Livewire encadre chaque @if de commentaires, qui ne doivent pas se trouver
      hors de la racine du composant. --}}
 <div class="connexion-mode">
+@if ($codeLibre)
+    <div class="alerte alerte--attente espace-bloc" role="note"><i data-lucide="flask-conical"></i><div>
+        <strong>Période d’essai.</strong>
+        @if ($codeImprime)
+            Saisissez votre matricule et n’importe quel code (par exemple 1234-5678). Le jour du vote, seul le code de votre coupon sera accepté.
+        @else
+            Saisissez votre matricule, puis n’importe quel code à 6 chiffres (par exemple 123456). Le jour du vote, seul le code reçu par e-mail sera accepté.
+        @endif
+    </div></div>
+@endif
 @if ($codeImprime)
 {{-- Mode « code imprimé » : matricule et code personnel du coupon remis par le comité, en une étape, sans e-mail. --}}
 <div class="connexion-etapes" x-init="setTimeout(() => $refs.login?.focus(), 60)">

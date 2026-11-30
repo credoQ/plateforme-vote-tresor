@@ -5,6 +5,7 @@ namespace App\Actions\Acces;
 use App\Actions\Audit\Journaliser;
 use App\Enums\Audit\ActionAuditee;
 use App\Jobs\Acces\PreparerArchiveCoupons;
+use App\Models\Scrutin;
 use App\Models\User;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
@@ -16,13 +17,19 @@ use ZipArchive;
 /**
  * Archive ZIP des coupons individuels (mode « code imprimé ») : un dossier par structure d'affectation, un PDF par
  * personne. Un PDF prend environ un tiers de seconde : l'archive se prépare en file d'attente, par paquets, pour
- * tenir sous le délai d'une tâche. L'état (en cours, prête, en échec) est gardé en cache pour son auteur ; le
- * fichier, confidentiel, est supprimé dès qu'il est téléchargé ou qu'une nouvelle archive est demandée.
+ * tenir sous le délai d'une tâche. L'état (en cours, prête, en échec) est gardé en cache pour son auteur. Le
+ * fichier, confidentiel, reste téléchargeable pendant DUREE_HEURES heures, autant de fois que nécessaire, puis il est
+ * supprimé par la tâche planifiée « acces:purger-archives » ; une nouvelle archive remplace aussitôt la précédente.
  * L'archive entière est tracée une fois au journal (R56), sans les codes.
  */
 class ArchiverCouponsAcces
 {
     public const PAQUET = 50;
+
+    /**
+     * Durée pendant laquelle une archive prête reste téléchargeable.
+     */
+    public const DUREE_HEURES = 2;
 
     public const EN_COURS = 'en_cours';
 
@@ -61,11 +68,18 @@ class ArchiverCouponsAcces
     }
 
     /**
-     * @return array{jeton: string, etat: string, fait: int, total: int, selection: bool}|null
+     * État de l'archive de l'auteur ; une archive prête dont le délai est passé n'existe plus.
+     *
+     * @return array{jeton: string, etat: string, fait: int, total: int, selection: bool, expire_le?: int, disponible_jusqu_a?: string}|null
      */
     public function etat(int $auteur): ?array
     {
-        return Cache::get($this->cle($auteur));
+        $etat = Cache::get($this->cle($auteur));
+        if (($etat['etat'] ?? null) === self::PRETE && ($etat['expire_le'] ?? 0) <= now()->getTimestamp()) {
+            return null;
+        }
+
+        return $etat;
     }
 
     /**
@@ -102,7 +116,15 @@ class ArchiverCouponsAcces
 
         $nombre = $this->assembler($jeton);
         $this->journal->handle(ActionAuditee::CodesAccesImprimes, null, ['lot' => $etat['selection'] ? 'archive sélection' : 'archive', 'nombre' => $nombre], $auteur);
-        $this->enregistrer($auteurId, [...$etat, 'etat' => self::PRETE, 'fait' => $nombre, 'total' => $nombre]);
+        $expiration = now()->addHours(self::DUREE_HEURES);
+        $this->enregistrer($auteurId, [
+            ...$etat,
+            'etat' => self::PRETE,
+            'fait' => $nombre,
+            'total' => $nombre,
+            'expire_le' => $expiration->getTimestamp(),
+            'disponible_jusqu_a' => $expiration->copy()->setTimezone(Scrutin::FUSEAU)->format('H\hi'),
+        ]);
 
         return null;
     }
@@ -138,7 +160,7 @@ class ArchiverCouponsAcces
     }
 
     /**
-     * Oublie l'archive de l'auteur et supprime ses fichiers (après le téléchargement, ou avant une nouvelle archive).
+     * Oublie l'archive de l'auteur et supprime ses fichiers (avant une nouvelle archive).
      */
     public function supprimer(int $auteur): void
     {
@@ -151,11 +173,32 @@ class ArchiverCouponsAcces
     }
 
     /**
-     * Oublie l'archive sans supprimer le fichier : le téléchargement en cours le supprime après l'envoi.
+     * Supprime les archives dont le délai de téléchargement est passé, et les préparations abandonnées (aucun coupon
+     * écrit depuis ce même délai). Appelée par la tâche planifiée « acces:purger-archives ».
+     *
+     * @return int Nombre d'archives et de préparations supprimées.
      */
-    public function oublier(int $auteur): void
+    public function purger(): int
     {
-        Cache::forget($this->cle($auteur));
+        $limite = now()->subHours(self::DUREE_HEURES)->getTimestamp();
+        $supprimees = 0;
+
+        foreach ($this->disque()->files('coupons') as $archive) {
+            if (str_ends_with($archive, '.zip') && $this->disque()->lastModified($archive) < $limite) {
+                $this->disque()->delete($archive);
+                $supprimees++;
+            }
+        }
+
+        foreach ($this->disque()->directories('coupons') as $dossier) {
+            $dernier = collect($this->disque()->allFiles($dossier))->map(fn (string $fichier): int => $this->disque()->lastModified($fichier))->max();
+            if ($dernier === null || $dernier < $limite) {
+                $this->disque()->deleteDirectory($dossier);
+                $supprimees++;
+            }
+        }
+
+        return $supprimees;
     }
 
     private function assembler(string $jeton): int

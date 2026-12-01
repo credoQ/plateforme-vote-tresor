@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Suivi;
 use App\Actions\Documents\LienVerification;
 use App\Actions\Documents\LignesExport;
 use App\Actions\Documents\TableauPdf;
+use App\Actions\Resultats\EtatDesResultats;
 use App\Actions\Suivi\FaireLePointDuScrutin;
 use App\Enums\Acces\CodeRole;
 use App\Enums\Scrutins\StatutScrutin;
@@ -104,6 +105,32 @@ class ExportController extends Controller
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.Str::slug("point-{$scrutin->code}").'.pdf"',
+        ]);
+    }
+
+    /**
+     * État des résultats en PDF, imprimable dès le dépouillement : provisoire tant que le comité n'a pas validé
+     * (R51, R54). Visible comme l'onglet « Résultats » : par tous une fois publiés, avant par le comité, l'administrateur
+     * et l'observateur.
+     */
+    public function etatResultats(Request $request, Scrutin $scrutin, EtatDesResultats $etat): Response
+    {
+        $utilisateur = $request->user();
+        $scrutin->load(['phase.edition', 'poleElectoral', 'procesVerbal']);
+        abort_if($scrutin->procesVerbal === null, 404);
+        abort_unless($scrutin->statut === StatutScrutin::ResultatsPublies || $utilisateur->can('piloter') || $utilisateur->can('observer'), 403);
+
+        $donnees = $etat->handle($scrutin);
+        $pdf = Pdf::loadView('exports.etat-resultats', [
+            'scrutin' => $scrutin,
+            'etat' => $donnees,
+            'editeLe' => now(),
+            'editePar' => $utilisateur->name,
+        ])->setPaper('a4')->setOption('isFontSubsettingEnabled', true)->output();
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug("etat-resultats-{$donnees['etat']}-{$scrutin->code}").'.pdf"',
         ]);
     }
 

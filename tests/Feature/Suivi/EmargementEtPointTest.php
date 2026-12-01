@@ -172,4 +172,32 @@ class EmargementEtPointTest extends TestCase
         $this->assertFalse($donnees['avecVoix'], 'Avant la publication, le point focal ne voit pas les voix.');
         $this->assertTrue($donnees['restreint']);
     }
+
+    /**
+     * R51, R54 : dès le dépouillement, le comité imprime l'état des résultats, provisoire tant qu'ils ne sont pas
+     * validés ; le point focal ne le voit qu'après la publication.
+     */
+    public function test_r54_etat_des_resultats_provisoires_apres_le_depouillement(): void
+    {
+        $donnees = [];
+        View::composer('exports.etat-resultats', function ($vue) use (&$donnees): void {
+            $donnees = $vue->getData();
+        });
+        $comite = User::factory()->avecRoles(CodeRole::Comite)->create();
+        $this->actingAs($comite)->get(route('exports.etat-resultats', $this->scrutin))->assertNotFound();
+
+        $this->travelTo(Carbon::parse('2026-11-18 13:00:00'));
+        app(FermerScrutin::class)->handle($this->scrutin);
+        app(DepouillerScrutin::class)->handle($this->scrutin->fresh());
+
+        $reponse = $this->actingAs($comite)->get(route('exports.etat-resultats', $this->scrutin));
+        $reponse->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertDownload('etat-resultats-provisoires-dep-atl.pdf');
+        $this->assertStringStartsWith('%PDF', $reponse->getContent());
+        $this->assertTrue($donnees['etat']['provisoire']);
+        $this->assertSame(['inscrits' => 2, 'votants' => 1, 'blancs' => 0, 'exprimes' => 1, 'taux' => 50.0], $donnees['etat']['chiffres']);
+        $this->assertSame(1, $donnees['etat']['candidates'][0]['voix']);
+
+        $pointFocal = User::factory()->pointFocalDe(Structure::where('code', 'TD-ATL')->firstOrFail())->create();
+        $this->actingAs($pointFocal)->get(route('exports.etat-resultats', $this->scrutin))->assertForbidden();
+    }
 }

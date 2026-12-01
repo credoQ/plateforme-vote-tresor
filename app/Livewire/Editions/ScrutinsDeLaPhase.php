@@ -131,8 +131,7 @@ class ScrutinsDeLaPhase extends Component
     {
         return view('livewire.editions.scrutins-de-la-phase', [
             'colleges' => [
-                CodePoleElectoral::Departemental->value => CodePoleElectoral::Departemental->libelle(),
-                CodePoleElectoral::Structures->value => CodePoleElectoral::Structures->libelle(),
+                ...collect(CodePoleElectoral::cases())->mapWithKeys(fn (CodePoleElectoral $pole): array => [$pole->value => $pole->libelle()])->all(),
                 Phase::COLLEGE_DGTCP => 'Ensemble de la DGTCP',
             ],
             'collegesDeLaPhase' => $this->phase->colleges()->with('poleElectoral')->get(),

@@ -93,11 +93,10 @@ class FormulaireEdition extends Component
         return view('livewire.editions.formulaire-edition', [
             'organisationModifiable' => $this->organisationModifiable(),
             'colleges' => [
-                'DEPARTEMENTAL' => CodePoleElectoral::Departemental->libelle(),
-                'STRUCTURES' => CodePoleElectoral::Structures->libelle(),
+                ...collect(CodePoleElectoral::cases())->mapWithKeys(fn (CodePoleElectoral $pole): array => [$pole->value => $pole->libelle()])->all(),
                 Phase::COLLEGE_DGTCP => 'Ensemble de la DGTCP',
             ],
-            'iconesColleges' => ['DEPARTEMENTAL' => 'map-pin', 'STRUCTURES' => 'building-2', Phase::COLLEGE_DGTCP => 'landmark'],
+            'iconesColleges' => ['DEPARTEMENTAL' => 'map-pin', 'STRUCTURES' => 'building-2', 'TMIE_ACD' => 'briefcase', Phase::COLLEGE_DGTCP => 'landmark'],
             'decoupages' => collect(Decoupage::cases())->mapWithKeys(fn (Decoupage $d): array => [$d->value => $d->libelle()])->all(),
             'origines' => collect(OrigineCandidate::cases())->mapWithKeys(fn (OrigineCandidate $o): array => [$o->value => $o->libelleCollege()])->all(),
         ]);
@@ -137,7 +136,7 @@ class FormulaireEdition extends Component
         $organisation = [];
         foreach (range(1, Phase::NOMBRE_MAXIMUM) as $numero) {
             $colleges = [];
-            foreach (['DEPARTEMENTAL', 'STRUCTURES', Phase::COLLEGE_DGTCP] as $cle) {
+            foreach ([...array_map(fn (CodePoleElectoral $pole): string => $pole->value, CodePoleElectoral::cases()), Phase::COLLEGE_DGTCP] as $cle) {
                 $colleges[$cle] = $base[$numero]['colleges'][$cle] ?? [
                     'decoupage' => self::AUCUN_SCRUTIN,
                     'origine' => $numero === 1 ? OrigineCandidate::Automatique->value : OrigineCandidate::Qualification->value,

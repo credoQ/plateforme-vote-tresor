@@ -31,7 +31,7 @@ class EnregistrerEditionTest extends TestCase
         $this->assertSame([1, 2, 3], $edition->phases->pluck('numero')->all());
         $this->assertSame(['Phase 1 · primaires', 'Phase 2 · demi-finales', 'Phase 3 · finale'], $edition->phases->pluck('libelle')->all());
         $this->assertTrue($edition->phases->every(fn ($phase) => $phase->statut === StatutPhase::Planifiee));
-        $this->assertSame([2, 2, 1], $edition->phases->map(fn ($phase) => $phase->colleges->count())->all());
+        $this->assertSame([3, 3, 1], $edition->phases->map(fn ($phase) => $phase->colleges->count())->all());
         $finale = $edition->phases->last()->colleges->sole();
         $this->assertNull($finale->pole_electoral_id);
         $this->assertSame([Decoupage::Ensemble, OrigineCandidate::Qualification, 1], [$finale->decoupage, $finale->origine_candidates, $finale->nb_elues]);

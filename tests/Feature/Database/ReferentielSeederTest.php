@@ -29,6 +29,8 @@ class ReferentielSeederTest extends TestCase
         }
         $this->assertSame(CodePoleElectoral::Departemental, $poles['TD']);
         $this->assertSame(CodePoleElectoral::Structures, $poles['CELLULE']);
+        $this->assertSame(CodePoleElectoral::TmieAcd, $poles['TMIE']);
+        $this->assertSame(CodePoleElectoral::TmieAcd, $poles['ACD']);
     }
 
     public function test_une_seconde_execution_ne_cree_aucun_doublon(): void
@@ -36,7 +38,7 @@ class ReferentielSeederTest extends TestCase
         $this->seed(ReferentielSeeder::class);
         $this->seed(ReferentielSeeder::class);
 
-        $this->assertDatabaseCount('poles_electoraux', 2);
+        $this->assertDatabaseCount('poles_electoraux', 3);
         $this->assertDatabaseCount('types_structure', 6);
         $this->assertDatabaseCount('departements', 12);
     }

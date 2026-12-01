@@ -90,9 +90,9 @@ class EditionsTest extends TestCase
             ->assertSet('nombrePhases', 1)->assertSet('form.phases.3.libelle', 'Phase 3 · finale')
             ->set(['form.annee' => '2027', 'form.libelle' => 'Femme modèle du Trésor 2027', 'form.date_debut' => '2027-03-01', 'form.date_fin' => '2027-04-30',
                 'form.phases.1.libelle' => 'Élections départementales', 'form.phases.1.colleges.DEPARTEMENTAL' => $college('PAR_CIRCONSCRIPTION'),
-                'form.phases.1.colleges.STRUCTURES' => $college('AUCUN'), 'form.phases.1.colleges.DGTCP' => $college('AUCUN'),
+                'form.phases.1.colleges.STRUCTURES' => $college('AUCUN'), 'form.phases.1.colleges.TMIE_ACD' => $college('AUCUN'), 'form.phases.1.colleges.DGTCP' => $college('AUCUN'),
                 'form.phases.2.libelle' => 'Élections finales', 'form.phases.2.colleges.DEPARTEMENTAL' => $college('ENSEMBLE', 'QUALIFICATION'),
-                'form.phases.2.colleges.STRUCTURES' => $college('ENSEMBLE', 'NOMINATION', 3), 'form.phases.2.colleges.DGTCP' => $college('AUCUN'),
+                'form.phases.2.colleges.STRUCTURES' => $college('ENSEMBLE', 'NOMINATION', 3), 'form.phases.2.colleges.TMIE_ACD' => $college('AUCUN'), 'form.phases.2.colleges.DGTCP' => $college('AUCUN'),
                 'nombrePhases' => 2])
             ->call('enregistrer')
             ->assertHasNoErrors();
@@ -106,7 +106,7 @@ class EditionsTest extends TestCase
             ->assertSee('Pôle structures · Un seul scrutin pour tout le périmètre · Nomination par le comité · 3 élue(s) par scrutin');
 
         Livewire::test(FormulaireEdition::class, ['edition' => $edition])
-            ->set(['form.phases.1.colleges' => ['DEPARTEMENTAL' => $college('AUCUN'), 'STRUCTURES' => $college('AUCUN'), 'DGTCP' => $college('ENSEMBLE', 'QUALIFICATION')], 'nombrePhases' => 1])
+            ->set(['form.phases.1.colleges' => ['DEPARTEMENTAL' => $college('AUCUN'), 'STRUCTURES' => $college('AUCUN'), 'TMIE_ACD' => $college('AUCUN'), 'DGTCP' => $college('ENSEMBLE', 'QUALIFICATION')], 'nombrePhases' => 1])
             ->call('enregistrer')
             ->assertHasErrors('phases')->assertDispatched('formulaire-erreurs')->assertNoRedirect()
             ->set('form.date_fin', '')

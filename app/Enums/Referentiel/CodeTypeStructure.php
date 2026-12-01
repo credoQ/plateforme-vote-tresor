@@ -30,6 +30,7 @@ enum CodeTypeStructure: string
     {
         return match ($this) {
             self::TresorerieDepartementale, self::TresorerieCommunale => CodePoleElectoral::Departemental,
+            self::Tmie, self::Acd => CodePoleElectoral::TmieAcd,
             default => CodePoleElectoral::Structures,
         };
     }

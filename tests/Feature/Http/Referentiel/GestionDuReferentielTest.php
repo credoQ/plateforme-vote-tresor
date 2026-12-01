@@ -165,7 +165,7 @@ class GestionDuReferentielTest extends TestCase
     public function test_filtre_les_types_par_pole_et_les_departements_sans_perdre_l_autre_filtre(): void
     {
         $this->actingAs($this->admin)->get(route('structures.index', ['onglet' => 'organisation', 'pole' => 'STRUCTURES', 'departement_recherche' => 'zou']))->assertOk()
-            ->assertSee('Agence comptable de la Dette')->assertDontSee('Trésorerie communale')
+            ->assertSee('Direction centrale')->assertDontSee('Agence comptable de la Dette')->assertDontSee('Trésorerie communale')
             ->assertSee('TD-ZOU')->assertDontSee('TD-ATL');
     }
 

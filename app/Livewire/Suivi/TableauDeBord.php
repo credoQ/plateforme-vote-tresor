@@ -276,7 +276,7 @@ class TableauDeBord extends Component
      */
     private function parPole(Collection $scrutins): array
     {
-        $couleurs = [CodePoleElectoral::Departemental->value => 1, CodePoleElectoral::Structures->value => 2, Phase::COLLEGE_DGTCP => 3];
+        $couleurs = [CodePoleElectoral::Departemental->value => 1, CodePoleElectoral::Structures->value => 2, CodePoleElectoral::TmieAcd->value => 4, Phase::COLLEGE_DGTCP => 3];
 
         return $scrutins
             ->groupBy(fn (array $l): string => $l['scrutin']->poleElectoral?->code->value ?? Phase::COLLEGE_DGTCP)
@@ -372,6 +372,7 @@ class TableauDeBord extends Component
         return [
             CodePoleElectoral::Departemental->value => CodePoleElectoral::Departemental->libelle(),
             CodePoleElectoral::Structures->value => CodePoleElectoral::Structures->libelle(),
+            CodePoleElectoral::TmieAcd->value => CodePoleElectoral::TmieAcd->libelle(),
             Phase::COLLEGE_DGTCP => 'Toute la DGTCP',
         ];
     }

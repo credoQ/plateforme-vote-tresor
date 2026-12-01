@@ -65,7 +65,8 @@ Règles R24 à R27, R28 à R38, R58 et R59, extraites de [regles-de-gestion.md](
   - scrutin départemental : la Trésorerie départementale et les Trésoreries communales du département ;
   - scrutin de structure : la structure électorale (y compris ses services) ;
   - scrutin du pôle départemental : toutes les Trésoreries départementales et Trésoreries communales ;
-  - scrutin du pôle structures : toutes les structures du pôle structures (y compris les TMIE et l’ACD) ;
+  - scrutin du pôle structures : toutes les structures du pôle structures (directions et cellules) ;
+  - scrutin du pôle TMIE et ACD : les trésoreries ministérielles et l’ACD ;
   - scrutin de l’ensemble de la DGTCP : toutes les structures de la DGTCP.
 - **R25** · Un agent vote dans la circonscription de son poste d’affectation : les agents d’une structure centrale en poste dans une Trésorerie départementale (par exemple les antennes de la DIA) votent avec le département.
 - **R26** · Pour une phase donnée, un agent est inscrit sur au plus une liste électorale ; il vote donc au plus une fois par phase (il ne vote pas dans une phase où sa structure n’a pas de scrutin).

@@ -49,10 +49,12 @@ class Phase extends Model
         self::PRIMAIRES => ['libelle' => 'Phase 1 · primaires', 'colleges' => [
             'DEPARTEMENTAL' => ['decoupage' => 'PAR_CIRCONSCRIPTION', 'origine' => 'AUTOMATIQUE', 'nb_elues' => 1],
             'STRUCTURES' => ['decoupage' => 'PAR_CIRCONSCRIPTION', 'origine' => 'AUTOMATIQUE', 'nb_elues' => 1],
+            'TMIE_ACD' => ['decoupage' => 'PAR_CIRCONSCRIPTION', 'origine' => 'AUTOMATIQUE', 'nb_elues' => 1],
         ]],
         self::DEMI_FINALES => ['libelle' => 'Phase 2 · demi-finales', 'colleges' => [
             'DEPARTEMENTAL' => ['decoupage' => 'ENSEMBLE', 'origine' => 'QUALIFICATION', 'nb_elues' => 1],
             'STRUCTURES' => ['decoupage' => 'ENSEMBLE', 'origine' => 'QUALIFICATION', 'nb_elues' => 1],
+            'TMIE_ACD' => ['decoupage' => 'ENSEMBLE', 'origine' => 'QUALIFICATION', 'nb_elues' => 1],
         ]],
         self::FINALE => ['libelle' => 'Phase 3 · finale', 'colleges' => [
             self::COLLEGE_DGTCP => ['decoupage' => 'ENSEMBLE', 'origine' => 'QUALIFICATION', 'nb_elues' => 1],

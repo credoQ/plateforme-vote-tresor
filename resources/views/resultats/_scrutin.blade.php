@@ -4,6 +4,9 @@
         <div class="carte__entete">
             <h2>Résultats {{ $scrutin->statut === StatutScrutin::ResultatsPublies ? 'publiés' : ($pv->numero ? 'validés' : 'provisoires') }}</h2>
             @if ($pv->numero)<span class="badge badge--primaire">PV n° {{ $pv->numero }}</span>@endif
+            <div class="carte__entete-fin">
+                <a href="{{ route('exports.etat-resultats', $scrutin) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-text"></i>État des résultats (PDF)</a>
+            </div>
         </div>
         <div class="carte__corps">
             <p>

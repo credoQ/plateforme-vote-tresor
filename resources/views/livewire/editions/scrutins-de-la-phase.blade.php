@@ -55,12 +55,13 @@
         </div>
         <div class="tableau-defilant" wire:loading.class="est-en-chargement">
             <table class="tableau tableau--fiches">
-                <thead><tr><th>Scrutin</th><th class="nombre">Inscrits</th><th class="nombre">Candidates</th><th>Ouverture</th><th class="nombre">Participation</th><th>Statut</th><th class="actions"></th></tr></thead>
+                <thead><tr><th>Scrutin</th><th class="nombre">Inscrits</th><th class="nombre">Votants</th><th class="nombre">Candidates</th><th>Ouverture</th><th class="nombre">Participation</th><th>Statut</th><th class="actions"></th></tr></thead>
                 <tbody>
                     @forelse ($this->scrutins as $ligne)
                         <tr wire:key="scrutin-{{ $ligne['scrutin']->id }}">
                             <td>{{ $ligne['scrutin']->libelle }}<div class="aide">{{ $ligne['scrutin']->code }}</div></td>
                             <td class="nombre">{{ number_format($ligne['scrutin']->inscriptions_count, 0, ',', ' ') }}</td>
+                            <td class="nombre">{{ number_format($ligne['scrutin']->votants_count, 0, ',', ' ') }}</td>
                             <td class="nombre">{{ $ligne['scrutin']->candidates_actives_count }}</td>
                             <td>{{ $ligne['scrutin']->date_heure_ouverture?->timezone('Africa/Porto-Novo')->format('d/m/Y H:i') ?? 'À planifier' }}</td>
                             <td class="nombre">{{ $ligne['taux'] === null ? '-' : number_format($ligne['taux'], 1, ',', ' ').' %' }}</td>
@@ -74,7 +75,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7"><div class="etat-vide"><i data-lucide="clipboard-list"></i><p>{{ $onglet === 'resultats' ? 'Aucun résultat à valider.' : 'Aucun scrutin ne correspond.' }}</p></div></td></tr>
+                        <tr><td colspan="8"><div class="etat-vide"><i data-lucide="clipboard-list"></i><p>{{ $onglet === 'resultats' ? 'Aucun résultat à valider.' : 'Aucun scrutin ne correspond.' }}</p></div></td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -133,7 +133,7 @@ class GenererScrutinsTest extends TestCase
         $rapport = $this->generer(Phase::PRIMAIRES);
 
         $this->assertSame(['DEP-ATL', 'DEP-ZOU', 'POLE-STRUCTURES'], $rapport->scrutins->pluck('code')->sort()->values()->all(), 'Les départements sans agent en service n’ont pas de scrutin, même à nomination.');
-        $this->assertCount(10, $rapport->circonscriptionsSansAgent);
+        $this->assertCount(10 + 17, $rapport->circonscriptionsSansAgent, 'Dix départements, la TMIE et ses seize trésoreries ministérielles.');
         $this->assertSame([], $rapport->circonscriptionsSansFemme);
         $this->assertSame(0, $this->scrutin('DEP-ATL')->candidates->count(), 'Les nominées sont saisies par le comité.');
 
@@ -204,6 +204,38 @@ class GenererScrutinsTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $this->generer(Phase::PRIMAIRES);
+    }
+
+    /**
+     * R6, R20, R21 : chaque trésorerie ministérielle qui compte une femme vote seule en phase 1, comme un département,
+     * dans le pôle TMIE et ACD ; en phase 2, le pôle réunit toutes les trésoreries ministérielles en un scrutin.
+     */
+    public function test_r20_les_tresoreries_ministerielles_votent_comme_des_departements(): void
+    {
+        $tm = [
+            'femme_mefbfp' => $this->agent('F', $this->structure('TM-MEFBFP')),
+            'homme_mefbfp' => $this->agent('M', $this->structure('TM-MEFBFP')),
+            'femme_mae' => $this->agent('F', $this->structure('TM-MAE')),
+            'homme_mes' => $this->agent('M', $this->structure('TM-MES')),
+        ];
+        $this->agents = [...$this->agents, ...$tm];
+        $pole = fn (string $code): ?CodePoleElectoral => Scrutin::where('code', $code)->firstOrFail()->poleElectoral?->code;
+
+        $primaires = $this->generer(Phase::PRIMAIRES);
+
+        $this->assertContains('STR-TM-MEFBFP', $primaires->scrutins->pluck('code')->all());
+        $this->assertContains('STR-TM-MAE', $primaires->scrutins->pluck('code')->all());
+        $this->assertNotContains('STR-TM-MES', $primaires->scrutins->pluck('code')->all(), 'Sans femme en service, pas de scrutin.');
+        $this->assertSame(CodePoleElectoral::TmieAcd, $pole('STR-TM-MEFBFP'));
+        $this->assertSame($this->ids('femme_mefbfp', 'homme_mefbfp'), $this->inscrits('STR-TM-MEFBFP'));
+        $this->assertNotContains($this->agents['femme_mae']->id, $this->inscrits('STR-DIA'));
+
+        $demiFinales = $this->generer(Phase::DEMI_FINALES);
+
+        $this->assertSame(['POLE-DEPARTEMENTAL', 'POLE-STRUCTURES', 'POLE-TMIE_ACD'], $demiFinales->scrutins->pluck('code')->all());
+        $this->assertSame(CodePoleElectoral::TmieAcd, $pole('POLE-TMIE_ACD'));
+        $this->assertSame($this->ids('femme_mefbfp', 'homme_mefbfp', 'femme_mae', 'homme_mes'), $this->inscrits('POLE-TMIE_ACD'));
+        $this->assertNotContains($this->agents['femme_mae']->id, $this->inscrits('POLE-STRUCTURES'));
     }
 
     private function generer(int $numero): RapportGeneration

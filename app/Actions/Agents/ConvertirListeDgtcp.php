@@ -16,7 +16,7 @@ use Throwable;
  * Seules les feuilles « SERVICES CENTRAUX », « POSTES COMPTABLES » et « TMIE » sont lues ; la feuille récapitulative
  * les reprend toutes. La colonne « Direction » donne la structure (R12) :
  * - une structure centrale, par son intitulé ;
- * - une trésorerie ministérielle, rattachée comme service à l'unique structure TMIE (R8, R10) ;
+ * * - une trésorerie ministérielle, structure électorale du pôle TMIE et ACD (R8, R10) ;
  * - une Trésorerie départementale ; pour un poste comptable, la fonction précise la Trésorerie communale du
  *   département quand elle la nomme (« Trésorier communal de Kandi », « Chargé à la TC AB Calavi »), sinon l'agent
  *   reste à la TD (R8, R9).

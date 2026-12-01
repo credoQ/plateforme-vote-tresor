@@ -15,8 +15,9 @@ use Illuminate\Support\Str;
  *
  * - Pôle départemental (R7, R9) : une Trésorerie départementale par département et une Trésorerie communale
  *   par commune (article 78), rattachée à la TD de son département (R8).
- * - Pôle structures (R7, R8, R10) : une seule structure électorale TMIE (Trésoreries des Ministères et Institutions
- *   de l'État), à laquelle les trésoreries ministérielles de la liste des agents sont rattachées comme services.
+ * - Pôle TMIE et ACD (R7, R8, R10) : la structure TMIE (Trésoreries des Ministères et Institutions de l'État), à
+ *   laquelle sont rattachées les trésoreries ministérielles de la liste des agents. Chacune est une structure
+ *   électorale : ses agents votent ensemble en primaires, comme ceux d'un département.
  *
  * Idempotent : les lignes sont repérées par leur code. À exécuter après ReferentielSeeder.
  */
@@ -44,8 +45,8 @@ class StructuresDeconcentreesSeeder extends Seeder
 
     /**
      * Trésoreries ministérielles de la liste des agents de la DGTCP (feuille « TMIE ») : code court (premier sigle)
-     * => libellé tel qu'il y est écrit. Elles sont rattachées comme services à l'unique structure électorale TMIE :
-     * leurs agents votent ensemble.
+     * => libellé tel qu'il y est écrit. Structures électorales rattachées à la structure TMIE : chacune forme sa
+     * zone de vote.
      *
      * @var array<string, string>
      */
@@ -127,7 +128,7 @@ class StructuresDeconcentreesSeeder extends Seeder
             Structure::updateOrCreate(['code' => $code], [
                 'sigle' => 'TM',
                 'libelle' => $libelle,
-                'niveau' => Structure::NIVEAU_SERVICE,
+                'niveau' => Structure::NIVEAU_STRUCTURE_ELECTORALE,
                 'type_structure_id' => $types[CodeTypeStructure::Tmie->value],
                 'structure_parente_id' => $tmie->id,
             ]);

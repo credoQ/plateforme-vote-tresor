@@ -53,7 +53,7 @@ class DecouperCirconscriptions
             $circonscriptions[$circonscription['code']]['structures'][] = $structure->id;
         }
 
-        return collect($circonscriptions)->sortBy(fn (array $c): string => ($c['pole'] === CodePoleElectoral::Departemental ? '0' : '1').$c['code']);
+        return collect($circonscriptions)->sortBy(fn (array $c): string => array_search($c['pole'], CodePoleElectoral::cases(), true).$c['code']);
     }
 
     /**

@@ -114,7 +114,7 @@ git merge --no-ff module/06-vote
 
 ## Déroulement électoral
 
-- Une édition comporte une à trois phases, ouvertes dans l'ordre et paramétrées par le comité à sa création (`OrganiserPhases`). Chaque phase déclare ses collèges (table `colleges`) : le pôle départemental, le pôle structures, ou l'ensemble de la DGTCP (seul dans sa phase). Chaque collège fixe :
+- Une édition comporte une à trois phases, ouvertes dans l'ordre et paramétrées par le comité à sa création (`OrganiserPhases`). Chaque phase déclare ses collèges (table `colleges`) : le pôle départemental, le pôle structures, le pôle TMIE et ACD (chaque trésorerie ministérielle y est une zone de vote, comme un département), ou l'ensemble de la DGTCP (seul dans sa phase). Chaque collège fixe :
   1. le découpage : un scrutin par circonscription (département, structure électorale) ou un seul scrutin pour tout le collège ;
   2. l'origine des candidates : d'office, nomination par le comité, ou qualification depuis la phase précédente ;
   3. le nombre d'élues par scrutin.

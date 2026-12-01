@@ -1,12 +1,12 @@
 <div class="menu-exports" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape.window="ouvert = false" @if ($suivies) wire:poll.4s="verifier" @endif>
-    <button type="button" class="icone-bouton" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu" aria-controls="menu-exports" aria-label="Mes exports" title="Mes exports">
+    <button type="button" class="icone-bouton" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu" aria-controls="menu-exports" aria-label="Mes exports{{ $this->nonVues > 0 ? ', '.$this->nonVues.' archive(s) prête(s)' : '' }}" title="Mes exports">
         @if ($suivies)
             <span class="roue" aria-hidden="true"></span>
         @else
-            <i data-lucide="folder-down"></i>
+            <i data-lucide="bell"></i>
         @endif
         @if ($this->nonVues > 0)
-            <span class="point" aria-hidden="true"></span>
+            <span class="compteur-notif" aria-hidden="true">{{ $this->nonVues > 9 ? '9+' : $this->nonVues }}</span>
         @endif
     </button>
     <div class="menu-profil__panneau menu-exports__panneau" id="menu-exports" role="menu" x-show="ouvert" x-transition.opacity.duration.150ms x-cloak>
@@ -18,7 +18,7 @@
             @forelse ($this->dernieres as $export)
                 <div class="menu-exports__ligne" wire:key="indicateur-export-{{ $export->id }}">
                     <div class="menu-exports__texte">
-                        <strong title="{{ $export->libelle }}">{{ $export->libelle }}</strong>
+                        <strong>{{ $export->libelle }}</strong>
                         <small>{{ $export->created_at->timezone('Africa/Porto-Novo')->format('d/m H:i') }}@if ($export->enCours()) · {{ $export->fait }} / {{ $export->total }}@endif</small>
                     </div>
                     @if ($export->telechargeable())

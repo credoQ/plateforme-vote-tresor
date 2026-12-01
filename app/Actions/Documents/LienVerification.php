@@ -28,10 +28,11 @@ class LienVerification
     }
 
     /**
-     * @param  'liste'|'candidates'|'resultats'  $type
+     * @param  'liste'|'candidates'|'resultats'|'emargement'  $type
      * @param  list<int>|null  $perimetre
+     * @param  'votants'|'abstentions'|null  $filtre  filtre d'une liste d'émargement
      */
-    public function export(string $type, Scrutin $scrutin, string $empreinte, int $lignes, CarbonInterface $edition, ?array $perimetre = null): string
+    public function export(string $type, Scrutin $scrutin, string $empreinte, int $lignes, CarbonInterface $edition, ?array $perimetre = null, ?string $filtre = null): string
     {
         return URL::signedRoute('verification.export', array_filter([
             'type' => $type,
@@ -40,6 +41,7 @@ class LienVerification
             'lignes' => $lignes,
             'edition' => $edition->utc()->format('YmdHi'),
             'perimetre' => $perimetre === null ? null : implode('-', $perimetre),
+            'statut' => $filtre,
         ], fn ($valeur): bool => $valeur !== null));
     }
 }

@@ -189,6 +189,9 @@
   .carte__entete-fin { margin-left: auto; display: flex; align-items: center; gap: 12px; }
   .carte__entete-fin .aide { margin-top: 0; }
   .carte__bandeau { margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--tr-bordure-legere); }
+  /* bandeau qui porte un résumé et des actions (émargement : bilan, exports, point PDF) */
+  .carte__bandeau--actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .carte__bandeau--actions > .liens-export { margin-left: auto; }
   .onglet .compteur--attente { background: var(--tr-attente-50); color: var(--tr-attente-700); }
   @media (max-width: 900px) {
     .frise-phases ol { flex-direction: column; gap: 14px; }

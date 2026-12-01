@@ -167,6 +167,23 @@ class Scrutin extends Model
         return $this->statut === StatutScrutin::Ouvert && $this->date_heure_fermeture?->isPast();
     }
 
+    /**
+     * Le vote est fini : scrutin clos, résultats validés ou publiés.
+     */
+    public function voteTermine(): bool
+    {
+        return in_array($this->statut, [StatutScrutin::Clos, StatutScrutin::ResultatsValides, StatutScrutin::ResultatsPublies], true);
+    }
+
+    /**
+     * L'émargement nominatif (qui a voté, qui n'a pas voté) se consulte dès l'ouverture, pour relancer les électeurs
+     * (R46), et après la fermeture.
+     */
+    public function emargementVisible(): bool
+    {
+        return $this->statut === StatutScrutin::Ouvert || $this->voteTermine();
+    }
+
     public function accepteLesDesistements(): bool
     {
         return in_array($this->statut, [StatutScrutin::EnPreparation, StatutScrutin::ListesArretees], true);

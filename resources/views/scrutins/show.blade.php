@@ -15,6 +15,7 @@
         </div>
         <div class="titre-page__actions">
             <x-liens-export route="exports.liste-electorale" :parametres="[$scrutin]" libelle="Liste électorale :" />
+            <a href="{{ route('exports.point', $scrutin) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-chart-column"></i>Point sur le scrutin</a>
             @if ($pilote)
                 <a wire:navigate href="{{ route('editions.show', [$scrutin->phase->edition, 'phase' => $scrutin->phase->numero]) }}" class="btn btn-tertiaire"><i data-lucide="arrow-left"></i>Retour à l’édition</a>
             @endif

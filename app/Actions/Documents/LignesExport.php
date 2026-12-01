@@ -38,6 +38,33 @@ class LignesExport
     }
 
     /**
+     * Liste d'émargement d'un scrutin (R46) : chaque inscrit du périmètre, s'il a voté ou non, et le créneau de son
+     * vote à l'heure près (R43). Le choix de l'électeur n'y figure jamais : l'émargement n'a aucun lien avec le bulletin.
+     *
+     * @param  list<int>|null  $perimetre
+     * @param  bool|null  $aVote  true : les votants ; false : ceux qui n'ont pas voté ; null : tous
+     * @return array{entete: list<string>, lignes: list<list<string|int|float>>}
+     */
+    public function emargement(Scrutin $scrutin, ?array $perimetre = null, ?bool $aVote = null): array
+    {
+        $lignes = $scrutin->inscriptions()
+            ->with(['agent', 'structure'])
+            ->when($perimetre !== null, fn ($q) => $q->whereIn('inscriptions.structure_id', $perimetre))
+            ->when($aVote !== null, fn ($q) => $q->where('inscriptions.a_vote', $aVote))
+            ->join('agents', 'agents.id', '=', 'inscriptions.agent_id')
+            ->orderBy('agents.nom')->orderBy('agents.prenoms')->orderBy('agents.matricule')
+            ->select('inscriptions.*')
+            ->get()
+            ->map(fn ($inscription): array => [
+                $inscription->agent->matricule, $inscription->agent->nom, $inscription->agent->prenoms,
+                $inscription->structure->code, $inscription->a_vote ? 'A voté' : 'N’a pas voté', $inscription->creneauDeVote() ?? '',
+            ])
+            ->all();
+
+        return ['entete' => ['Matricule', 'Nom', 'Prénoms', 'Structure', 'Émargement', 'Créneau du vote'], 'lignes' => $lignes];
+    }
+
+    /**
      * Agents d'une zone de vote sans scrutin (aucune femme, ou aucun agent en service) : ceux dont l'affectation à la
      * date de gel est dans l'une des structures de la zone, présentés comme une liste électorale.
      *

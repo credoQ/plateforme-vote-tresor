@@ -76,6 +76,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/journal', JournalAuditController::class)->middleware('can:observer')->name('journal');
     Route::get('/scrutins/{scrutin}/liste-electorale', [ExportController::class, 'listeElectorale'])->name('exports.liste-electorale');
     Route::get('/scrutins/{scrutin}/resultats', [ExportController::class, 'resultats'])->name('exports.resultats');
+    Route::get('/scrutins/{scrutin}/emargement', [ExportController::class, 'emargement'])->name('exports.emargement');
+    Route::get('/scrutins/{scrutin}/point', [ExportController::class, 'point'])->name('exports.point');
     Route::middleware('can:observer')->group(function () {
         Route::view('/mes-exports', 'suivi.mes-exports')->name('exports.index');
         Route::get('/mes-exports/{export}/telecharger', [ExportController::class, 'telecharger'])->name('exports.telecharger');

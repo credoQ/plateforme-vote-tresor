@@ -91,7 +91,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 - **R43** · Le vote est secret : l’émargement (agent, scrutin, date-heure) et le bulletin (scrutin, candidate) sont enregistrés séparément, dans une même transaction, sans aucun lien entre eux ; l’horodatage du bulletin est volontairement imprécis afin d’empêcher tout rapprochement.
 - **R44** · Chaque bulletin porte une empreinte cryptographique chaînée permettant de détecter toute altération.
 - **R45** · Une candidate est électrice dans son scrutin au même titre que les autres agents (le vote pour soi-même est à confirmer par le métier).
-- **R46** · Pendant le vote, seul le taux de participation est visible ; le nombre de voix par candidate n’est accessible qu’après la clôture.
+- **R46** · Pendant le vote, seuls le taux de participation et l’émargement (qui a voté, qui n’a pas encore voté) sont visibles ; l’émargement nominatif est réservé au comité d’organisation, à l’observateur et au point focal pour sa structure, afin de relancer les électeurs. Le nombre de voix par candidate n’est accessible qu’après la clôture.
 
 ## Dépouillement et résultats
 

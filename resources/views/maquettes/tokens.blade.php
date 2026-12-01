@@ -197,6 +197,12 @@
                 <li class="taches-phase__tache est-courante"><span class="taches-phase__puce"><i data-lucide="lock"></i></span><div><div class="taches-phase__titre">Arrêter les listes électorales</div><div class="taches-phase__detail">2 scrutin(s) aux listes encore modifiables.</div></div><div class="taches-phase__action"><button class="btn btn-primaire"><i data-lucide="lock"></i>Arrêter les listes</button></div></li>
                 <li class="taches-phase__tache est-a-venir"><span class="taches-phase__puce"><i data-lucide="play"></i></span><div><div class="taches-phase__titre">Ouvrir la phase</div><div class="taches-phase__detail">Chaque scrutin s’ouvrira ensuite automatiquement à sa date-heure d’ouverture.</div></div><div class="taches-phase__action"><button class="btn btn-secondaire"><i data-lucide="play"></i>Ouvrir la phase</button></div></li>
             </ol>
+            <section class="documents-phase">
+                <div class="documents-phase__entete">
+                    <h3>Documents de la phase (.documents-phase)</h3>
+                    <div class="documents-phase__actions"><button class="btn btn-secondaire btn--sm"><i data-lucide="folder-archive"></i>Listes électorales (ZIP, un PDF par scrutin)</button><button class="btn btn-secondaire btn--sm"><i data-lucide="folder-archive"></i>Candidates (ZIP, un PDF par scrutin)</button></div>
+                </div>
+            </section>
         </section>
 
         <section class="carte">

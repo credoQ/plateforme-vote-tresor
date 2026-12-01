@@ -29,7 +29,14 @@
                                 <div class="coupon">
                                     <div class="coupon__titre">Femme modèle du Trésor · code d’accès personnel</div>
                                     <div class="coupon__nom">{{ $compte['nom'] }}</div>
-                                    <div class="coupon__info">Matricule ou identifiant : <strong>{{ $compte['login'] }}</strong>@if ($compte['roles']) · {{ $compte['roles'] }}@endif</div>
+                                    @if ($compte['fonction'])
+                                        <div class="coupon__info">{{ $compte['fonction'] }}</div>
+                                    @endif
+                                    @if ($compte['identifiant'])
+                                        <div class="coupon__info">Identifiant : <strong>{{ $compte['identifiant'] }}</strong>@if ($compte['roles']) · {{ $compte['roles'] }}@endif</div>
+                                    @elseif ($compte['roles'])
+                                        <div class="coupon__info">{{ $compte['roles'] }}</div>
+                                    @endif
                                     <div class="coupon__code">{{ $compte['code'] }}</div>
                                     <div class="coupon__aide">Connectez-vous sur {{ $adresse }} avec votre matricule et ce code, valable pour toute l’édition. Coupon perdu : adressez-vous au comité.</div>
                                 </div>

@@ -30,7 +30,8 @@
         .edition strong { color: #1f2a37; }
         .mini-tricolore { width: 72px; border-collapse: collapse; margin: 0 auto; }
         .mini-tricolore td { height: 3px; padding: 0; }
-        .badge { display: inline-block; padding: 3px 10px; border: 1px solid #C2D6E8; border-radius: 10px; background: #EFF5F9; color: #004788; font-size: 7.5pt; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+        /* Le type du document tient sur une ligne : sa cellule s'élargit, la mention d'édition passe à la ligne. */
+        .badge { display: inline-block; white-space: nowrap; padding: 3px 10px; border: 1px solid #C2D6E8; border-radius: 10px; background: #EFF5F9; color: #004788; font-size: 7.5pt; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
         h1 { font-size: 14pt; margin: 6px 0 2px; text-transform: uppercase; }
         .sous-titre { margin: 0 0 12px; color: #5b6573; }
         table.donnees { width: 100%; border-collapse: collapse; margin: 10px 0; }
@@ -63,9 +64,9 @@
         </table>
         <table class="edition">
             <tr>
-                <td style="width:62%">Femme modèle du Trésor · édité le <strong>{{ $editeLe->timezone('Africa/Porto-Novo')->format('d/m/Y à H:i') }}</strong>@if ($editePar) par <strong>{{ $editePar }}</strong>@endif · © {{ $editeLe->timezone('Africa/Porto-Novo')->format('Y') }} {{ config('app.copyright') }}</td>
-                <td style="width:14%"><table class="mini-tricolore"><tr><td class="vert"></td><td class="jaune"></td><td class="rouge"></td></tr></table></td>
-                <td style="width:24%;text-align:right"><span class="badge">{{ $type }}</span></td>
+                <td>Femme modèle du Trésor · édité le <strong>{{ $editeLe->timezone('Africa/Porto-Novo')->format('d/m/Y à H:i') }}</strong>@if ($editePar) par <strong>{{ $editePar }}</strong>@endif · © {{ $editeLe->timezone('Africa/Porto-Novo')->format('Y') }} {{ config('app.copyright') }}</td>
+                <td style="width:72px;padding:0 14px"><table class="mini-tricolore"><tr><td class="vert"></td><td class="jaune"></td><td class="rouge"></td></tr></table></td>
+                <td style="width:1%;text-align:right;white-space:nowrap"><span class="badge">{{ $type }}</span></td>
             </tr>
         </table>
     </div>

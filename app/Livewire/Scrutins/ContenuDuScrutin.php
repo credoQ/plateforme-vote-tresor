@@ -8,6 +8,7 @@ use App\Enums\Scrutins\OrigineCandidate;
 use App\Enums\Scrutins\StatutCandidate;
 use App\Enums\Scrutins\StatutScrutin;
 use App\Http\Controllers\Scrutins\ScrutinController;
+use App\Http\Controllers\Suivi\ExportController;
 use App\Models\Agent;
 use App\Models\Candidate;
 use App\Models\Inscription;
@@ -27,7 +28,8 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * Onglets de la fiche d'un scrutin (module 05) : candidates, liste électorale, zone de vote et résultats.
+ * Onglets de la fiche d'un scrutin (module 05) : candidates, liste électorale, émargement (dès l'ouverture du vote),
+ * zone de vote et résultats.
  * Changer d'onglet, filtrer ou paginer ne met à jour que cette zone. Le point focal ne voit que les candidates
  * et les inscrits de son périmètre (R4). Les actions (désactivation, nomination, validation…) restent des
  * formulaires envoyés aux contrôleurs : le composant ne fait que lire et filtrer.
@@ -39,9 +41,11 @@ class ContenuDuScrutin extends Component
     /**
      * Onglets de la zone.
      */
-    public const ONGLETS = ['candidates', 'liste', 'zone', 'resultats'];
+    public const ONGLETS = ['candidates', 'liste', 'emargement', 'zone', 'resultats'];
 
     private const PAGE_CANDIDATES = 'page_candidates';
+
+    private const PAGE_EMARGEMENT = 'page_emargement';
 
     public Scrutin $scrutin;
 
@@ -61,6 +65,18 @@ class ContenuDuScrutin extends Component
     public string $recherche = '';
 
     /**
+     * Filtre de l'émargement : « votants », « abstentions », ou tous.
+     */
+    #[Url(as: 'emargement')]
+    public string $statutEmargement = '';
+
+    #[Url(as: 'structure_emargement')]
+    public string $structureEmargement = '';
+
+    #[Url(as: 'electeur')]
+    public string $rechercheEmargement = '';
+
+    /**
      * Contrôle des droits à chaque requête du composant, mises à jour comprises.
      */
     public function boot(): void
@@ -77,7 +93,7 @@ class ContenuDuScrutin extends Component
     {
         $this->scrutin->loadMissing(['phase.edition', 'college', 'procesVerbal', 'structures' => fn ($q) => $q->with(['typeStructure', 'departement'])->orderBy('code')]);
 
-        if (! in_array($this->onglet, self::ONGLETS, true)) {
+        if (! in_array($this->onglet, $this->ongletsVisibles(), true)) {
             $this->onglet = $this->resultatsVisibles() ? 'resultats' : 'candidates';
         }
 
@@ -89,13 +105,16 @@ class ContenuDuScrutin extends Component
 
     public function choisirOnglet(string $onglet): void
     {
-        $this->onglet = in_array($onglet, self::ONGLETS, true) ? $onglet : 'candidates';
+        $this->onglet = in_array($onglet, $this->ongletsVisibles(), true) ? $onglet : 'candidates';
     }
 
     public function updated(string $propriete): void
     {
         if (in_array($propriete, ['rechercheCandidate', 'statutCandidate', 'structureCandidate'], true)) {
             $this->resetPage(self::PAGE_CANDIDATES);
+        }
+        if (in_array($propriete, ['statutEmargement', 'structureEmargement', 'rechercheEmargement'], true)) {
+            $this->resetPage(self::PAGE_EMARGEMENT);
         }
         if ($propriete === 'recherche') {
             $this->resetPage();
@@ -202,6 +221,49 @@ class ContenuDuScrutin extends Component
             ->count();
     }
 
+    /**
+     * Émargement du périmètre (R46) : qui a voté et qui n'a pas voté, filtré par statut, structure et nom ou matricule.
+     *
+     * @return Paginateur<int, Inscription>
+     */
+    #[Computed]
+    public function emargement(): Paginateur
+    {
+        $recherche = trim($this->rechercheEmargement);
+        $aVote = ExportController::filtreEmargement($this->statutEmargement);
+        $structure = (int) $this->structureEmargement ?: null;
+
+        return $this->scrutin->inscriptions()
+            ->with(['agent', 'structure'])
+            ->when($this->perimetre !== null, fn ($q) => $q->whereIn('inscriptions.structure_id', $this->perimetre))
+            ->when($aVote !== null, fn ($q) => $q->where('inscriptions.a_vote', $aVote))
+            ->when($structure !== null, fn ($q) => $q->where('inscriptions.structure_id', $structure))
+            ->when($recherche !== '', fn ($q) => $q->whereHas('agent', fn ($a) => $a
+                ->whereLike('matricule', "%{$recherche}%")->orWhereLike('nom', "%{$recherche}%")->orWhereLike('prenoms', "%{$recherche}%")))
+            ->join('agents', 'agents.id', '=', 'inscriptions.agent_id')
+            ->orderBy('agents.nom')->orderBy('agents.prenoms')
+            ->select('inscriptions.*')
+            ->paginate(config('app.lignes_par_page'), pageName: self::PAGE_EMARGEMENT);
+    }
+
+    /**
+     * Votants et électeurs qui n'ont pas encore voté dans le périmètre, pour les compteurs de l'émargement.
+     *
+     * @return array{inscrits: int, votants: int, abstentions: int, taux: float}
+     */
+    #[Computed]
+    public function bilanEmargement(): array
+    {
+        $comptes = $this->scrutin->inscriptions()
+            ->when($this->perimetre !== null, fn ($q) => $q->whereIn('structure_id', $this->perimetre))
+            ->selectRaw('count(*) as inscrits, count(*) filter (where a_vote) as votants')
+            ->first();
+        $inscrits = (int) $comptes->inscrits;
+        $votants = (int) $comptes->votants;
+
+        return ['inscrits' => $inscrits, 'votants' => $votants, 'abstentions' => $inscrits - $votants, 'taux' => $inscrits === 0 ? 0.0 : round($votants * 100 / $inscrits, 1)];
+    }
+
     public function paginationView(): string
     {
         return 'pagination.tresor-livewire';
@@ -214,13 +276,16 @@ class ContenuDuScrutin extends Component
             'fuseau' => ScrutinController::FUSEAU,
             'structures' => $this->scrutin->structures->keyBy('id'),
             'circonscription' => $this->circonscription(),
-            'onglets' => [
+            'onglets' => array_intersect_key([
                 'candidates' => ['libelle' => 'Candidates', 'compteur' => $this->candidates->count()],
                 'liste' => ['libelle' => 'Liste électorale', 'compteur' => $this->nombreInscrits],
+                'emargement' => ['libelle' => 'Émargement', 'compteur' => null],
                 'zone' => ['libelle' => 'Zone de vote', 'compteur' => $this->scrutin->structures->count()],
                 'resultats' => ['libelle' => 'Résultats', 'compteur' => null],
-            ],
+            ], array_flip($this->ongletsVisibles())),
             'filtresCandidatesActifs' => trim($this->rechercheCandidate) !== '' || $this->statutCandidate !== '' || $this->structureCandidate !== '',
+            'filtresEmargementActifs' => trim($this->rechercheEmargement) !== '' || $this->statutEmargement !== '' || $this->structureEmargement !== '',
+            'parametresEmargement' => array_filter([$this->scrutin, 'statut' => $this->statutEmargement ?: null]),
             ...$this->nominations(),
             ...$this->resultats(),
         ]);
@@ -230,6 +295,16 @@ class ContenuDuScrutin extends Component
     {
         /** @var User */
         return Auth::user();
+    }
+
+    /**
+     * Onglets affichés : l'émargement n'apparaît qu'à partir de l'ouverture du vote.
+     *
+     * @return list<string>
+     */
+    private function ongletsVisibles(): array
+    {
+        return array_values(array_filter(self::ONGLETS, fn (string $onglet): bool => $onglet !== 'emargement' || $this->scrutin->emargementVisible()));
     }
 
     private function resultatsVisibles(): bool

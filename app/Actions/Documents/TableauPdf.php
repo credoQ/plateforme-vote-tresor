@@ -16,13 +16,14 @@ class TableauPdf
     /**
      * @param  list<string>  $entete
      * @param  list<list<string|int|float>>  $lignes
+     * @param  string|null  $type  type court du bas de page, le titre par défaut
      */
-    public function handle(string $titre, string $sousTitre, array $entete, array $lignes, CarbonInterface $edition, ?string $editePar, ?string $verification = null): string
+    public function handle(string $titre, string $sousTitre, array $entete, array $lignes, CarbonInterface $edition, ?string $editePar, ?string $verification = null, ?string $type = null): string
     {
         return Pdf::loadView('exports.tableau', [
             'titre' => $titre,
             'sousTitre' => $sousTitre,
-            'type' => $titre,
+            'type' => $type ?? $titre,
             'entete' => $entete,
             'lignes' => $lignes,
             'qr' => $verification === null ? null : $this->codeQr->dataUri($verification),

@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Suivi;
 use App\Actions\Documents\LienVerification;
 use App\Actions\Documents\LignesExport;
 use App\Actions\Documents\TableauPdf;
+use App\Actions\Suivi\FaireLePointDuScrutin;
 use App\Enums\Acces\CodeRole;
 use App\Enums\Scrutins\StatutScrutin;
 use App\Http\Controllers\Controller;
 use App\Models\Export;
 use App\Models\Scrutin;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +23,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Exports des listes électorales et des résultats publiés (module 08), en CSV, Excel (.xlsx) ou PDF
+ * Exports des listes électorales, des listes d'émargement et des résultats publiés (module 08), en CSV, Excel (.xlsx) ou PDF
  * selon le paramètre « format » (CSV par défaut). Le PDF porte un QR code de vérification en ligne.
  */
 class ExportController extends Controller
@@ -46,6 +48,88 @@ class ExportController extends Controller
         ['entete' => $entete, 'lignes' => $lignes] = $this->lignesExport->listeElectorale($scrutin, $perimetre);
 
         return $this->exporter($request, 'liste', $scrutin, "liste-electorale-{$scrutin->code}", 'Liste électorale', $entete, $lignes, $perimetre);
+    }
+
+    /**
+     * Liste d'émargement d'un scrutin (qui a voté, qui n'a pas voté), visible dès l'ouverture pour relancer les
+     * électeurs (R46) : comité, observateur, ou point focal limité à sa structure (R4). Filtre « statut » : votants,
+     * abstentions, ou tous par défaut.
+     */
+    public function emargement(Request $request, Scrutin $scrutin): StreamedResponse|Response
+    {
+        $perimetre = $this->perimetre($request);
+        abort_unless($scrutin->emargementVisible(), 404);
+
+        $aVote = self::filtreEmargement($request->query('statut'));
+        ['entete' => $entete, 'lignes' => $lignes] = $this->lignesExport->emargement($scrutin, $perimetre, $aVote);
+        $titre = match ($aVote) {
+            true => 'Émargement : votants',
+            false => 'Émargement : électeurs qui n’ont pas voté',
+            null => 'Liste d’émargement',
+        };
+
+        return $this->exporter($request, 'emargement', $scrutin, "emargement-{$scrutin->code}".match ($aVote) {
+            true => '-votants', false => '-abstentions', null => '',
+        }, $titre, $entete, $lignes, $perimetre, $aVote);
+    }
+
+    /**
+     * Point sur un scrutin en PDF : participation, quorum, participation par structure et par heure, candidates ; les
+     * voix une fois le dépouillement visible (R46, R54). En annexe facultative (« emargement=1 »), la liste
+     * d'émargement du périmètre.
+     */
+    public function point(Request $request, Scrutin $scrutin, FaireLePointDuScrutin $point): Response
+    {
+        $perimetre = $this->perimetre($request);
+        $utilisateur = $request->user();
+        $scrutin->load(['phase.edition', 'college', 'poleElectoral', 'procesVerbal']);
+
+        $avecVoix = $scrutin->procesVerbal !== null
+            && ($scrutin->statut === StatutScrutin::ResultatsPublies || $utilisateur->can('piloter') || $utilisateur->can('observer'));
+        $annexe = $request->boolean('emargement') && $scrutin->emargementVisible();
+        $edition = now();
+
+        $pdf = Pdf::loadView('exports.point-scrutin', [
+            'scrutin' => $scrutin,
+            'point' => $point->handle($scrutin, $perimetre, $avecVoix),
+            'avecVoix' => $avecVoix,
+            'provisoire' => $avecVoix && $scrutin->statut !== StatutScrutin::ResultatsPublies,
+            'restreint' => $perimetre !== null,
+            'emargement' => $annexe ? $this->lignesExport->emargement($scrutin, $perimetre) : null,
+            'fuseau' => Scrutin::FUSEAU,
+            'editeLe' => $edition,
+            'editePar' => $utilisateur->name,
+        ])->setPaper('a4')->setOption('isFontSubsettingEnabled', true)->output();
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug("point-{$scrutin->code}").'.pdf"',
+        ]);
+    }
+
+    /**
+     * Filtre de la liste d'émargement : « votants », « abstentions », ou tous.
+     */
+    public static function filtreEmargement(mixed $statut): ?bool
+    {
+        return match ($statut) {
+            'votants' => true,
+            'abstentions' => false,
+            default => null,
+        };
+    }
+
+    /**
+     * Comité, observateur ou administrateur : tout le scrutin ; point focal : ses structures (R4) ; sinon refus.
+     *
+     * @return list<int>|null
+     */
+    private function perimetre(Request $request): ?array
+    {
+        $utilisateur = $request->user();
+        abort_unless($utilisateur->can('observer') || $utilisateur->can('controler-listes'), 403);
+
+        return $utilisateur->aLeRole(CodeRole::Comite, CodeRole::Observateur, CodeRole::Administrateur) ? null : $utilisateur->perimetre();
     }
 
     /**
@@ -76,12 +160,12 @@ class ExportController extends Controller
     }
 
     /**
-     * @param  'liste'|'resultats'  $type
+     * @param  'liste'|'resultats'|'emargement'  $type
      * @param  list<string>  $entete
      * @param  list<list<string|int|float>>  $lignes
      * @param  list<int>|null  $perimetre
      */
-    private function exporter(Request $request, string $type, Scrutin $scrutin, string $nom, string $titre, array $entete, array $lignes, ?array $perimetre = null): StreamedResponse|Response
+    private function exporter(Request $request, string $type, Scrutin $scrutin, string $nom, string $titre, array $entete, array $lignes, ?array $perimetre = null, ?bool $aVote = null): StreamedResponse|Response
     {
         $format = in_array($request->query('format'), self::FORMATS, true) ? $request->query('format') : 'csv';
         $fichier = Str::slug($nom).'.'.$format;
@@ -96,7 +180,7 @@ class ExportController extends Controller
                 }
                 $classeur->close();
             }, $fichier, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']),
-            'pdf' => $this->pdf($request, $type, $scrutin, $fichier, $titre, $entete, $lignes, $perimetre),
+            'pdf' => $this->pdf($request, $type, $scrutin, $fichier, $titre, $entete, $lignes, $perimetre, $aVote),
             default => response()->streamDownload(function () use ($entete, $lignes): void {
                 $sortie = fopen('php://output', 'w');
                 fwrite($sortie, "\xEF\xBB\xBF");
@@ -110,17 +194,22 @@ class ExportController extends Controller
     }
 
     /**
-     * @param  'liste'|'resultats'  $type
+     * Une liste d'émargement change à chaque vote : elle n'est vérifiable en ligne qu'une fois le vote terminé.
+     *
+     * @param  'liste'|'resultats'|'emargement'  $type
      * @param  list<string>  $entete
      * @param  list<list<string|int|float>>  $lignes
      * @param  list<int>|null  $perimetre
      */
-    private function pdf(Request $request, string $type, Scrutin $scrutin, string $fichier, string $titre, array $entete, array $lignes, ?array $perimetre): Response
+    private function pdf(Request $request, string $type, Scrutin $scrutin, string $fichier, string $titre, array $entete, array $lignes, ?array $perimetre, ?bool $aVote = null): Response
     {
         $edition = now();
-        $verification = $this->lien->export($type, $scrutin, $this->lignesExport->empreinte($lignes), count($lignes), $edition, $perimetre);
+        $verifiable = $type !== 'emargement' || $scrutin->voteTermine();
+        $verification = ! $verifiable ? null : $this->lien->export($type, $scrutin, $this->lignesExport->empreinte($lignes), count($lignes), $edition, $perimetre, match ($aVote) {
+            true => 'votants', false => 'abstentions', null => null,
+        });
 
-        $pdf = $this->tableauPdf->handle($titre, $scrutin->phase->libelle.' · '.$scrutin->libelle, $entete, $lignes, $edition, $request->user()->name, $verification);
+        $pdf = $this->tableauPdf->handle($titre, $scrutin->phase->libelle.' · '.$scrutin->libelle, $entete, $lignes, $edition, $request->user()->name, $verification, $type === 'emargement' ? 'Émargement' : null);
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',

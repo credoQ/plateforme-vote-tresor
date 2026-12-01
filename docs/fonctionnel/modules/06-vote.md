@@ -22,7 +22,7 @@ Ce module permet aux électeurs de voter en ligne pendant la période d’ouvert
 - [x] Actions `PlanifierScrutin`, `OuvrirScrutin` (annulation si aucune candidate active, R38) et `FermerScrutin` ; commande `scrutins:basculer` lancée chaque minute par le planificateur (R39)
 - [x] Action `DeposerBulletin` : vote unique et définitif dans son scrutin (R40), choix d'une candidate active ou vote blanc paramétré (R33, R41), émargement et bulletin dans une transaction, horodatages tronqués à l'heure (R43), accusé de vote sans le choix
 - [x] Empreinte chaînée HMAC-SHA256 et vérification de la chaîne (R44)
-- [x] Taux de participation, seule donnée visible pendant le vote (R46)
+- [x] Taux de participation et émargement, seules données visibles pendant le vote (R46)
 - [x] Tests des règles R33, R38 à R41 et R43 à R46
 - [x] Écrans de l'électeur : bulletin avec recherche, confirmation en deux étapes sans JavaScript, accusé imprimable sans le choix, retrait et réactivation de candidature depuis l'accueil (R32 à R34, R40, R42)
 - [x] Accusé de vote en PDF sur le canevas des documents (QR code de vérification publique sans l'identité du votant), téléchargeable par son seul électeur et envoyé par e-mail en pièce jointe (file `mails`) après le vote (R43)
@@ -59,4 +59,4 @@ Règles R39 à R46, extraites de [regles-de-gestion.md](../regles-de-gestion.md)
 - **R43** · Le vote est secret : l’émargement (agent, scrutin, date-heure) et le bulletin (scrutin, candidate) sont enregistrés séparément, dans une même transaction, sans aucun lien entre eux ; l’horodatage du bulletin est volontairement imprécis afin d’empêcher tout rapprochement.
 - **R44** · Chaque bulletin porte une empreinte cryptographique chaînée permettant de détecter toute altération.
 - **R45** · Une candidate est électrice dans son scrutin au même titre que les autres agents (le vote pour soi-même est à confirmer par le métier).
-- **R46** · Pendant le vote, seul le taux de participation est visible ; le nombre de voix par candidate n’est accessible qu’après la clôture.
+- **R46** · Pendant le vote, seuls le taux de participation et l’émargement (qui a voté, qui n’a pas encore voté) sont visibles ; l’émargement nominatif est réservé au comité d’organisation, à l’observateur et au point focal pour sa structure, afin de relancer les électeurs. Le nombre de voix par candidate n’est accessible qu’après la clôture.

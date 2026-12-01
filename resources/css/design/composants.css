@@ -192,6 +192,12 @@
   /* bandeau qui porte un résumé et des actions (émargement : bilan, exports, point PDF) */
   .carte__bandeau--actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
   .carte__bandeau--actions > .liens-export { margin-left: auto; }
+  /* bas de la carte d'une phase (fiche de l'édition) : archives ZIP de la phase */
+  .documents-phase { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--tr-bordure-legere); }
+  .documents-phase__entete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .documents-phase__entete h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .documents-phase__actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+  .documents-phase .aide { margin-top: 0; }
   .onglet .compteur--attente { background: var(--tr-attente-50); color: var(--tr-attente-700); }
   @media (max-width: 900px) {
     .frise-phases ol { flex-direction: column; gap: 14px; }

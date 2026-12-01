@@ -84,7 +84,7 @@
                     @if ($profil === 'electeur') Affectation : <strong>TC Abomey-Calavi</strong>@else Édition : <strong>2026 · Phase 1</strong>@endif
                 </span>
                 <button class="icone-bouton" data-basculer-theme title="Basculer le thème clair / sombre"><i data-lucide="moon"></i></button>
-                <button class="icone-bouton" title="Notifications"><i data-lucide="bell"></i><span class="point"></span></button>
+                <button class="icone-bouton" title="Notifications"><i data-lucide="bell"></i><span class="compteur-notif">2</span></button>
                 <div class="profil">
                     <span class="avatar">{{ $initiales }}</span>
                     <div class="profil__nom">

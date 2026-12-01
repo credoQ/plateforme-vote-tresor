@@ -70,6 +70,7 @@
   --tr-primaire-doux:var(--tr-bleu-50);
   --tr-primaire-texte:var(--tr-bleu-700);
   --tr-sur-primaire:#FFFFFF;
+  --tr-sur-erreur:#FFFFFF; /* texte sur erreur-700, dans les deux thèmes */
   --tr-accent:var(--tr-or-500);
   --tr-accent-sur-primaire:#E0A800;
   /* Texte posé sur une photo (carte du bulletin) : blanc sur un voile sombre, dans les deux thèmes. */

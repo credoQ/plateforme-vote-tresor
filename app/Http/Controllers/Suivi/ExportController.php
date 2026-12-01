@@ -209,7 +209,7 @@ class ExportController extends Controller
             true => 'votants', false => 'abstentions', null => null,
         });
 
-        $pdf = $this->tableauPdf->handle($titre, $scrutin->phase->libelle.' · '.$scrutin->libelle, $entete, $lignes, $edition, $request->user()->name, $verification);
+        $pdf = $this->tableauPdf->handle($titre, $scrutin->phase->libelle.' · '.$scrutin->libelle, $entete, $lignes, $edition, $request->user()->name, $verification, $type === 'emargement' ? 'Émargement' : null);
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',

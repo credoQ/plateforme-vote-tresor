@@ -18,6 +18,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -165,7 +167,14 @@ class CodesAccesTest extends TestCase
         $this->assertSame(1, $autres['nombre'], 'Le membre du comité, à part.');
         $this->assertStringStartsWith('%PDF', $electeurs['pdf']);
         $pages = fn (string $pdf): int => preg_match_all('#/Type\s*/Page[^s]#', $pdf);
-        $this->assertSame(1, $pages(app(ImprimerCodesAcces::class)->coupon($this->electeur->fresh())['pdf']), 'Un coupon seul tient sur une page.');
+        $donnees = [];
+        View::composer('acces.codes-acces-pdf', function ($vue) use (&$donnees): void {
+            $donnees = $vue->getData();
+        });
+        $coupon = app(ImprimerCodesAcces::class)->coupon($this->electeur->fresh());
+        $this->assertSame(1, $pages($coupon['pdf']), 'Un coupon seul tient sur une page.');
+        $this->assertSame('code-acces-'.Str::slug($this->electeur->name).'.pdf', $coupon['nom'], 'Le nom du fichier ne porte pas le matricule.');
+        $this->assertStringNotContainsString($this->electeur->login, json_encode($donnees['sections']), 'Le coupon n’imprime pas le matricule.');
         $this->assertSame(1, $pages($electeurs['pdf']), 'Pas de page vide avant la première structure.');
 
         $this->actingAs($this->comite)->get(route('codes-acces.index'))->assertOk()->assertSee('Coupons des électeurs');
@@ -216,25 +225,29 @@ class CodesAccesTest extends TestCase
         $dr = Structure::where('code', 'DR')->firstOrFail();
         $autreAgent = Agent::factory()->affecteA($dr, Carbon::parse('2020-01-01'))->create(['matricule' => '107777']);
         $autre = User::factory()->pourAgent($autreAgent)->avecRoles(CodeRole::Electeur)->create(['login' => '107777', 'name' => 'Awa Dossou']);
+        $homonyme = Agent::factory()->affecteA($dr, Carbon::parse('2020-01-01'))->create(['matricule' => '107778']);
+        User::factory()->pourAgent($homonyme)->avecRoles(CodeRole::Electeur)->create(['login' => '107778', 'name' => 'Awa Dossou']);
         app(GenererCodesAcces::class)->handle();
         $this->actingAs($this->comite);
 
         Livewire::test(CodesAcces::class)->call('preparerArchive')->assertDispatched('notifier')->assertDispatched('export-demande')
-            ->assertSee('Archive prête')->assertSee('3 coupon(s)');
+            ->assertSee('Archive prête')->assertSee('4 coupon(s)');
 
         $archive = Export::sole();
         $reponse = $this->get(route('exports.telecharger', $archive))->assertOk()->assertDownload('coupons-par-structure.zip');
         $fichiers = $this->contenuDuZip($reponse->baseResponse->getFile()->getPathname());
-        $this->assertCount(1, preg_grep('~^DIA - .+/104455 - .+\.pdf$~', $fichiers));
-        $this->assertCount(1, preg_grep('~^DR - .+/107777 - Awa Dossou\.pdf$~', $fichiers));
-        $this->assertCount(3, $fichiers, 'Un PDF par compte qui a un code : comité, électeur, agent de la DR.');
+        $this->assertSame([], preg_grep('~\d{5,}~', $fichiers), 'Aucun matricule dans les noms de fichiers.');
+        $this->assertCount(1, preg_grep('~^DIA - .+/[^/]+\.pdf$~', $fichiers));
+        $this->assertCount(1, preg_grep('~^DR - .+/Awa Dossou\.pdf$~', $fichiers));
+        $this->assertCount(1, preg_grep('~^DR - .+/Awa Dossou \(2\)\.pdf$~', $fichiers), 'Une homonyme de la même structure garde son propre fichier.');
+        $this->assertCount(4, $fichiers, 'Un PDF par compte qui a un code : comité, électeur, deux agents de la DR.');
         $this->get(route('exports.telecharger', $archive))->assertOk();
 
         Livewire::test(CodesAcces::class)->set('selection', [(string) $autre->id])->call('preparerArchive', true);
         $selection = Export::latest('id')->first();
         $this->assertSame(['DR - Direction'], array_map(fn ($f) => substr($f, 0, 14), $this->contenuDuZip($this->get(route('exports.telecharger', $selection))->baseResponse->getFile()->getPathname())));
         $this->assertSame(
-            [['lot' => 'archive', 'nombre' => 3], ['lot' => 'archive sélection', 'nombre' => 1]],
+            [['lot' => 'archive', 'nombre' => 4], ['lot' => 'archive sélection', 'nombre' => 1]],
             JournalAudit::where('action', ActionAuditee::CodesAccesImprimes->value)->orderBy('id')->get()->pluck('details')->all(),
         );
 

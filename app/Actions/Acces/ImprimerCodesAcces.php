@@ -66,12 +66,16 @@ class ImprimerCodesAcces
         $compte->loadMissing(['roles', 'agent']);
         $section = $this->parStructure(collect([$compte]));
 
-        return $this->rendre($section, 'Code d’accès de '.$compte->name, "code-acces-{$compte->login}.pdf", 'coupon '.$compte->login, $auteur);
+        // Le nom du fichier ne porte pas le matricule, seulement le nom de la personne.
+        return $this->rendre($section, 'Code d’accès de '.$compte->name, 'code-acces-'.Str::slug($compte->name).'.pdf', 'coupon '.$compte->login, $auteur);
     }
 
     /**
      * Plan de l'archive des coupons individuels (ArchiverCouponsAcces) : pour chaque compte actif qui a un code
      * (tous, ou les seuls comptes choisis), son dossier (structure d'affectation) et son nom de fichier.
+     *
+     * Le fichier porte le seul nom de la personne, sans matricule ; deux homonymes d'une même structure sont
+     * distingués par un numéro (« Awa Dossou (2).pdf »).
      *
      * @param  list<int>|null  $comptes
      * @return list<array{compte: int, structure: string, chemin: string}>
@@ -82,11 +86,25 @@ class ImprimerCodesAcces
             ->when($comptes !== null, fn (Builder $q) => $q->whereKey($comptes))
             ->get(['id', 'name', 'login', 'agent_id']);
 
-        return $this->parStructure($choisis)->flatMap(fn (Collection $groupe, string $structure): array => $groupe->map(fn (User $compte): array => [
-            'compte' => $compte->id,
-            'structure' => $structure,
-            'chemin' => $this->nomDeFichier($structure).'/'.$this->nomDeFichier("{$compte->login} - {$compte->name}").'.pdf',
-        ])->all())->values()->all();
+        $plan = [];
+        foreach ($this->parStructure($choisis) as $structure => $groupe) {
+            $dossier = $this->nomDeFichier($structure);
+            $pris = [];
+
+            foreach ($groupe as $compte) {
+                $nom = $this->nomDeFichier($compte->name);
+                $cle = mb_strtolower($nom);
+                $pris[$cle] = ($pris[$cle] ?? 0) + 1;
+
+                $plan[] = [
+                    'compte' => $compte->id,
+                    'structure' => $structure,
+                    'chemin' => $dossier.'/'.$nom.($pris[$cle] > 1 ? " ({$pris[$cle]})" : '').'.pdf',
+                ];
+            }
+        }
+
+        return $plan;
     }
 
     /**
@@ -172,7 +190,8 @@ class ImprimerCodesAcces
                 'nombre' => $groupe->count(),
                 'lignes' => $groupe->map(fn (User $compte): array => [
                     'nom' => $compte->name,
-                    'login' => $compte->login,
+                    // Le matricule n'est pas imprimé : seul un compte sans agent (gestion) rappelle son identifiant.
+                    'identifiant' => $compte->agent_id === null ? $compte->login : null,
                     'roles' => $compte->roles->map(fn (Role $role): string => $role->code->libelle())->implode(', '),
                     'code' => GenererCodesAcces::formater($compte->code_acces),
                 ])->chunk(2)->map(fn (Collection $ligne): array => $ligne->values()->all())->values()->all(),

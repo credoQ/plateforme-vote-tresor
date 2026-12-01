@@ -112,7 +112,7 @@ class ImprimerCodesAcces
      */
     public function couponIndividuel(User $compte, string $structure, ?User $auteur = null): string
     {
-        $compte->loadMissing('roles');
+        $compte->loadMissing(['roles', 'agent']);
 
         return $this->pdf(collect([$structure => collect([$compte])]), 'Code d’accès de '.$compte->name, $auteur);
     }
@@ -192,6 +192,8 @@ class ImprimerCodesAcces
                     'nom' => $compte->name,
                     // Le matricule n'est pas imprimé : seul un compte sans agent (gestion) rappelle son identifiant.
                     'identifiant' => $compte->agent_id === null ? $compte->login : null,
+                    // Fonction de l'agent, quand la fiche la renseigne : aide à remettre le bon coupon.
+                    'fonction' => filled($compte->agent?->fonction) ? $compte->agent->fonction : null,
                     'roles' => $compte->roles->map(fn (Role $role): string => $role->code->libelle())->implode(', '),
                     'code' => GenererCodesAcces::formater($compte->code_acces),
                 ])->chunk(2)->map(fn (Collection $ligne): array => $ligne->values()->all())->values()->all(),

@@ -29,6 +29,9 @@
                                 <div class="coupon">
                                     <div class="coupon__titre">Femme modèle du Trésor · code d’accès personnel</div>
                                     <div class="coupon__nom">{{ $compte['nom'] }}</div>
+                                    @if ($compte['fonction'])
+                                        <div class="coupon__info">{{ $compte['fonction'] }}</div>
+                                    @endif
                                     @if ($compte['identifiant'])
                                         <div class="coupon__info">Identifiant : <strong>{{ $compte['identifiant'] }}</strong>@if ($compte['roles']) · {{ $compte['roles'] }}@endif</div>
                                     @elseif ($compte['roles'])

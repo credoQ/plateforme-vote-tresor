@@ -171,10 +171,12 @@ class CodesAccesTest extends TestCase
         View::composer('acces.codes-acces-pdf', function ($vue) use (&$donnees): void {
             $donnees = $vue->getData();
         });
+        $this->electeur->agent->update(['fonction' => 'Chef du Service des Archives']);
         $coupon = app(ImprimerCodesAcces::class)->coupon($this->electeur->fresh());
         $this->assertSame(1, $pages($coupon['pdf']), 'Un coupon seul tient sur une page.');
         $this->assertSame('code-acces-'.Str::slug($this->electeur->name).'.pdf', $coupon['nom'], 'Le nom du fichier ne porte pas le matricule.');
         $this->assertStringNotContainsString($this->electeur->login, json_encode($donnees['sections']), 'Le coupon n’imprime pas le matricule.');
+        $this->assertSame('Chef du Service des Archives', collect($donnees['sections'])->first()['lignes'][0][0]['fonction'], 'La fonction renseignée est imprimée.');
         $this->assertSame(1, $pages($electeurs['pdf']), 'Pas de page vide avant la première structure.');
 
         $this->actingAs($this->comite)->get(route('codes-acces.index'))->assertOk()->assertSee('Coupons des électeurs');

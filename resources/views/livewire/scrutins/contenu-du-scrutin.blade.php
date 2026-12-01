@@ -166,6 +166,68 @@
     </div>
     @endif
 
+    @if ($onglet === 'emargement')
+    <div id="emargement">
+        <div class="carte__bandeau carte__bandeau--actions">
+            <span class="etiquette">{{ number_format($this->bilanEmargement['votants'], 0, ',', ' ') }} votant(s) · {{ number_format($this->bilanEmargement['abstentions'], 0, ',', ' ') }} n’ont pas voté · {{ number_format($this->bilanEmargement['taux'], 1, ',', ' ') }} %</span>
+            <x-liens-export route="exports.emargement" :parametres="$parametresEmargement" libelle="Exporter :" />
+            <a href="{{ route('exports.point', [$scrutin, 'emargement' => 1]) }}" class="btn btn-tertiaire btn--sm"><i data-lucide="file-chart-column"></i>Point avec l’émargement</a>
+        </div>
+        <div class="barre-filtres">
+            <x-filtre libelle="Recherche" pour="filtre-electeur" large>
+                <div class="champ-icone"><i data-lucide="search"></i><input id="filtre-electeur" type="search" class="champ" wire:model.live.debounce.400ms="rechercheEmargement" placeholder="Matricule ou nom"></div>
+            </x-filtre>
+            <x-filtre libelle="Émargement" pour="filtre-statut-emargement">
+                <x-select-recherche compact wire:ignore>
+                    <select id="filtre-statut-emargement" class="champ" wire:model.live="statutEmargement">
+                        <option value="">Tous les inscrits</option>
+                        <option value="votants" @selected($statutEmargement === 'votants')>Ont voté</option>
+                        <option value="abstentions" @selected($statutEmargement === 'abstentions')>N’ont pas voté</option>
+                    </select>
+                </x-select-recherche>
+            </x-filtre>
+            @if ($structures->count() > 1)
+                <x-filtre libelle="Structure" pour="filtre-structure-emargement">
+                    <x-select-recherche compact wire:ignore>
+                        <select id="filtre-structure-emargement" class="champ" wire:model.live="structureEmargement">
+                            <option value="">Toutes les structures</option>
+                            @foreach ($structures as $structure)
+                                <option value="{{ $structure->id }}" data-detail="{{ $structure->libelle }}" @selected($structureEmargement === (string) $structure->id)>{{ $structure->code }}</option>
+                            @endforeach
+                        </select>
+                    </x-select-recherche>
+                </x-filtre>
+            @endif
+            <x-fin-filtres :total="$this->emargement->total()" libelle="inscrit(s)" :actifs="$filtresEmargementActifs" :reinitialiser="route('scrutins.show', [$scrutin, 'onglet' => 'emargement'])" />
+        </div>
+        <div class="tableau-defilant" wire:loading.class="est-en-chargement">
+            <table class="tableau tableau--fiches">
+                <thead><tr><th>Matricule</th><th>Électeur</th><th>Structure</th><th>Émargement</th><th>Créneau du vote</th></tr></thead>
+                <tbody>
+                    @forelse ($this->emargement as $inscription)
+                        <tr wire:key="emargement-{{ $inscription->id }}">
+                            <td class="reference">{{ $inscription->agent->matricule }}</td>
+                            <td>{{ $inscription->agent->nomComplet() }}</td>
+                            <td>{{ $inscription->structure->code }}</td>
+                            <td>
+                                @if ($inscription->a_vote)
+                                    <span class="badge badge--succes">A voté</span>
+                                @else
+                                    <span class="badge badge--attente">N’a pas voté</span>
+                                @endif
+                            </td>
+                            <td>{{ $inscription->creneauDeVote() }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5"><div class="etat-vide"><i data-lucide="list-checks"></i><p>Aucun inscrit ne correspond aux filtres.</p></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        {{ $this->emargement->onEachSide(1)->links('pagination.tresor-livewire', ['libelle' => 'inscrits']) }}
+    </div>
+    @endif
+
     @if ($onglet === 'zone')
         <div class="tableau-defilant">
             <table class="tableau tableau--fiches">

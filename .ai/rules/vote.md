@@ -29,4 +29,4 @@ paths:
 
 ## Pendant le scrutin
 
-- Seul le taux de participation est exposé. Le nombre de voix par candidate n'est calculé qu'après la clôture.
+- Seuls le taux de participation et l'émargement (qui a voté, au créneau d'une heure près) sont exposés ; l'émargement nominatif est réservé au comité, à l'observateur et au point focal pour sa structure (R46). Le nombre de voix par candidate n'est calculé qu'après la clôture.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Documents\LignesExport;
 use App\Enums\Scrutins\StatutScrutin;
+use App\Http\Controllers\Suivi\ExportController;
 use App\Models\Inscription;
 use App\Models\ProcesVerbal;
 use App\Models\Scrutin;
@@ -54,14 +55,17 @@ class VerificationController extends Controller
     public function export(Request $request, LignesExport $lignesExport): View
     {
         $type = $request->query('type');
-        abort_unless(in_array($type, ['liste', 'candidates', 'resultats'], true), 404);
+        abort_unless(in_array($type, ['liste', 'candidates', 'resultats', 'emargement'], true), 404);
         $scrutin = Scrutin::with('phase.edition')->findOrFail((int) $request->query('scrutin'));
         abort_if($type === 'resultats' && $scrutin->statut !== StatutScrutin::ResultatsPublies, 404);
+        abort_if($type === 'emargement' && ! $scrutin->voteTermine(), 404);
 
         $perimetre = $request->filled('perimetre') ? array_map('intval', explode('-', (string) $request->query('perimetre'))) : null;
+        $aVote = ExportController::filtreEmargement($request->query('statut'));
         $contenu = match ($type) {
             'liste' => $lignesExport->listeElectorale($scrutin, $perimetre),
             'candidates' => $lignesExport->candidates($scrutin),
+            'emargement' => $lignesExport->emargement($scrutin, $perimetre, $aVote),
             default => $lignesExport->resultats($scrutin),
         };
         $edition = Carbon::createFromFormat('YmdHi', (string) $request->query('edition'), 'UTC');
@@ -71,6 +75,7 @@ class VerificationController extends Controller
             'type' => match ($type) {
                 'liste' => 'Liste électorale'.($perimetre !== null ? ' (extrait d’une structure)' : ''),
                 'candidates' => 'Liste des candidates',
+                'emargement' => 'Liste d’émargement'.($perimetre !== null ? ' (extrait d’une structure)' : ''),
                 default => 'Résultats',
             },
             'scrutin' => $scrutin,

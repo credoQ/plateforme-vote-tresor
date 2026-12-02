@@ -61,7 +61,7 @@ class Accueil extends Component
             'scrutin' => $scrutin,
             'peutVoter' => $scrutin !== null && ! $this->inscription->a_vote && $scrutin->statut === StatutScrutin::Ouvert && $utilisateur->can('voter'),
             'nbCandidates' => $scrutin?->statut === StatutScrutin::Ouvert ? $scrutin->candidates()->actives()->count() : null,
-            'resultatsPublies' => $resultatsVisibles ? $this->resultatsPublies() : new Collection,
+            'resultats' => $resultatsVisibles ? $this->resultats($utilisateur->agent_id) : ['miens' => new Collection, 'phases' => []],
             'echeance' => $this->prochaineEcheance($scrutin),
         ]);
     }
@@ -93,19 +93,41 @@ class Accueil extends Component
     }
 
     /**
-     * Annonces de la plateforme (module 08) : résultats publiés de l'édition en cours, avec leur PDF.
+     * Annonces de la plateforme (module 08) : résultats publiés de l'édition en cours. D'abord ceux des scrutins où
+     * l'agent est inscrit, avec leur PDF ; puis, pour chaque phase qui en a, la plus récente d'abord, le nombre de
+     * résultats publiés, qui mène à la page des résultats filtrée sur la phase.
      *
-     * @return Collection<int, Scrutin>
+     * @return array{miens: Collection<int, Scrutin>, phases: list<array{numero: int, libelle: string, publies: int, total: int}>}
      */
-    private function resultatsPublies(): Collection
+    private function resultats(?int $agentId): array
     {
-        return Scrutin::query()
+        $edition = Edition::enCours()->first();
+        if ($edition === null) {
+            return ['miens' => new Collection, 'phases' => []];
+        }
+
+        $miens = $agentId === null ? new Collection : Scrutin::query()
             ->with(['phase', 'procesVerbal'])
-            ->whereHas('phase.edition', fn ($edition) => $edition->where('statut', StatutEdition::EnCours->value))
+            ->whereHas('phase', fn ($phase) => $phase->where('edition_id', $edition->id))
+            ->whereHas('inscriptions', fn ($inscription) => $inscription->where('agent_id', $agentId))
             ->where('statut', StatutScrutin::ResultatsPublies->value)
-            ->orderByDesc('updated_at')
-            ->limit(6)
-            ->get();
+            ->get()
+            ->sortByDesc(fn (Scrutin $scrutin): int => $scrutin->phase->numero)
+            ->values();
+
+        $phases = $edition->phases()
+            ->withCount([
+                'scrutins as total' => fn ($scrutin) => $scrutin->where('statut', '!=', StatutScrutin::Annule->value),
+                'scrutins as publies' => fn ($scrutin) => $scrutin->where('statut', StatutScrutin::ResultatsPublies->value),
+            ])
+            ->reorder('numero', 'desc')
+            ->get()
+            ->filter(fn ($phase): bool => $phase->publies > 0)
+            ->map(fn ($phase): array => ['numero' => $phase->numero, 'libelle' => $phase->libelle, 'publies' => (int) $phase->publies, 'total' => (int) $phase->total])
+            ->values()
+            ->all();
+
+        return ['miens' => $miens, 'phases' => $phases];
     }
 
     /**

@@ -313,7 +313,8 @@ class DepouillementEtResultatsTest extends TestCase
     }
 
     /**
-     * R52, R53 : les lauréates publiées forment le palmarès ; celle de la finale est la Femme modèle du Trésor.
+     * R52, R53 : les scrutins publiés et leurs lauréates forment le palmarès, la phase la plus récente d'abord ; la
+     * lauréate de la finale est la Femme modèle du Trésor.
      */
     public function test_r53_proclame_la_femme_modele_et_etablit_le_palmares(): void
     {
@@ -329,9 +330,9 @@ class DepouillementEtResultatsTest extends TestCase
 
         $this->assertCount(1, $palmares['femmes_modeles']);
         $this->assertTrue($palmares['femmes_modeles']->sole()->is($gagnante));
-        $this->assertSame($this->femmes[0]->matricule, $palmares['phases'][0]['laureates'][0]['matricule']);
-        $this->assertSame('Finale', $palmares['phases'][2]['laureates'][0]['scrutin']);
-        $this->assertCount(0, $palmares['phases'][1]['laureates']);
+        $this->assertSame([3, 1], $palmares['phases']->pluck('numero')->all(), 'La phase la plus récente d’abord ; une phase sans résultat publié n’y figure pas.');
+        $this->assertSame('Finale', $palmares['phases'][0]['scrutins'][0]['libelle']);
+        $this->assertSame($this->femmes[0]->matricule, $palmares['phases'][1]['scrutins'][0]['laureates'][0]['matricule']);
     }
 
     /**

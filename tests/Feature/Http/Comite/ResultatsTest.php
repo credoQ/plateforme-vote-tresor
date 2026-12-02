@@ -92,10 +92,15 @@ class ResultatsTest extends TestCase
         $this->assertSame(StatutScrutin::ResultatsPublies, $this->scrutin->fresh()->statut);
 
         $electrice = User::factory()->pourAgent($this->femmes[2])->avecRoles(CodeRole::Electeur)->create();
-        $this->actingAs($electrice)->get(route('palmares'))->assertOk()->assertSee($this->femmes[0]->nomComplet());
+        $this->actingAs($electrice)->get(route('palmares'))->assertOk()->assertSee($this->femmes[0]->nomComplet())
+            ->assertSee(route('exports.resultats', [$this->scrutin, 'format' => 'pdf']), false)
+            ->assertSee(route('resultats.proces-verbal', $this->scrutin), false);
         $this->get(route('palmares', ['recherche' => $this->femmes[0]->matricule]))->assertSee($this->femmes[0]->nomComplet());
+        $this->get(route('palmares', ['recherche' => mb_strtoupper($this->scrutin->libelle)]))->assertSee($this->femmes[0]->nomComplet());
         $this->get(route('palmares', ['recherche' => 'personne-inconnue']))
-            ->assertDontSee($this->femmes[0]->nomComplet())->assertSee('Aucune lauréate ne correspond à la recherche.');
+            ->assertDontSee($this->femmes[0]->nomComplet())->assertSee('Aucun résultat ne correspond aux filtres.');
+        $this->get(route('espace'))->assertSee('Votre zone de vote')->assertSee('1 résultat(s) publié(s) sur 1 scrutin(s)')
+            ->assertSee(route('palmares', ['phase' => 1]), false)->assertSee('Voir tous les résultats');
         $this->get(route('resultats.proces-verbal', $this->scrutin))->assertOk();
     }
 

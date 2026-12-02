@@ -15,8 +15,9 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Palmarès d'une édition (R53), à partir des seuls résultats publiés : femmes modèles et lauréates de chaque phase,
- * filtrés par édition, phase et recherche sans recharger la page. Ouvert à tout utilisateur connecté ; un électeur ne
+ * Résultats d'une édition (R53, R54), à partir des seuls résultats publiés : femmes modèles, puis chaque scrutin publié
+ * de chaque phase (la plus récente d'abord) avec ses lauréates et ses documents, filtrés par édition, phase et
+ * recherche (zone de vote, lauréate, matricule) sans recharger la page. Ouvert à tout utilisateur connecté ; un électeur ne
  * voit que les éditions dont le comité laisse les résultats visibles (R54).
  */
 class Palmares extends Component
@@ -79,9 +80,10 @@ class Palmares extends Component
 
         $palmares['phases'] = $palmares['phases']
             ->filter(fn (array $ligne): bool => $phase === null || $ligne['numero'] === $phase)
-            ->map(fn (array $ligne): array => [...$ligne, 'laureates' => $ligne['laureates']
-                ->filter(fn (array $l): bool => $terme === '' || str_contains(mb_strtolower($l['agent'].' '.$l['matricule'].' '.$l['scrutin']), $terme))
+            ->map(fn (array $ligne): array => [...$ligne, 'scrutins' => $ligne['scrutins']
+                ->filter(fn (array $scrutin): bool => $terme === '' || str_contains($this->texteRecherche($scrutin), $terme))
                 ->values()])
+            ->filter(fn (array $ligne): bool => $ligne['scrutins']->isNotEmpty())
             ->values();
 
         return $palmares;
@@ -94,8 +96,22 @@ class Palmares extends Component
             'palmares' => $this->palmares,
             'annees' => Edition::resultatsVisiblesPour(Auth::user())->orderByDesc('annee')->pluck('annee'),
             'phases' => $this->edition?->phases()->orderBy('numero')->get(['numero', 'libelle']) ?? collect(),
-            'totalLaureates' => $this->palmares === null ? 0 : $this->palmares['phases']->sum(fn (array $ligne): int => $ligne['laureates']->count()),
+            'totalScrutins' => $this->palmares === null ? 0 : $this->palmares['phases']->sum(fn (array $ligne): int => $ligne['scrutins']->count()),
             'filtresActifs' => trim($this->recherche) !== '' || $this->phase !== '',
         ]);
+    }
+
+    /**
+     * Texte d'un scrutin sur lequel porte la recherche : code et zone de vote, nom et matricule de ses lauréates.
+     *
+     * @param  array{code: string, libelle: string, laureates: Collection<int, array{agent: string, matricule: string}>}  $scrutin
+     */
+    private function texteRecherche(array $scrutin): string
+    {
+        return mb_strtolower(implode(' ', [
+            $scrutin['code'],
+            $scrutin['libelle'],
+            ...$scrutin['laureates']->map(fn (array $l): string => $l['agent'].' '.$l['matricule'])->all(),
+        ]));
     }
 }

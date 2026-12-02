@@ -24,7 +24,7 @@
         <section @class(['scrutin-carte', 'scrutin-carte--ouvert' => $peutVoter]) aria-labelledby="mon-scrutin">
             <div class="scrutin-carte__haut">
                 <div><div class="surtitre">Mon scrutin · {{ $scrutin->phase->libelle }}</div><h2 id="mon-scrutin">{{ $scrutin->libelle }}</h2></div>
-                <span class="badge {{ $scrutin->statut->badge() }}">{{ $scrutin->statut->libelle() }}</span>
+                <span class="badge {{ $statutDuScrutin->badge() }}">{{ $statutDuScrutin->libelle() }}</span>
             </div>
             <div class="scrutin-carte__infos">
                 @if ($inscription->a_vote)
@@ -51,6 +51,7 @@
         </section>
     @endif
 
+    @if ($resultatsVisibles)
     <div class="portail__deux">
         <section class="carte">
             <div class="carte__entete">
@@ -87,4 +88,5 @@
             @endif
         </section>
     </div>
+    @endif
 </div>

@@ -3,14 +3,14 @@
     <div class="documents-phase__entete">
         <h3 id="documents-phase-{{ $this->phase->id }}">Documents de la phase</h3>
         <div class="documents-phase__actions">
-            @foreach ($types as $type => $libelle)
-                <button type="button" class="btn btn-secondaire btn--sm" wire:click="preparer('{{ $type }}')" wire:loading.attr="disabled" wire:target="preparer" @disabled($this->phase->scrutins_count === 0 || $this->archives[$type]?->enCours())>
+            @foreach ($this->proposees as $type => $libelle)
+                <button type="button" class="btn btn-secondaire btn--sm" wire:click="preparer('{{ $type }}')" wire:loading.attr="disabled" wire:target="preparer" @disabled($this->archives[$type]?->enCours())>
                     <i data-lucide="folder-archive"></i>{{ $libelle }} (ZIP, un PDF par scrutin)
                 </button>
             @endforeach
         </div>
     </div>
-    @if ($this->phase->scrutins_count === 0)
+    @if ($this->proposees === [])
         <p class="aide">Disponible une fois les scrutins de la phase générés.</p>
     @endif
     @foreach ($this->archives as $type => $archive)

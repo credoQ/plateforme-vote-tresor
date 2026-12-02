@@ -20,6 +20,7 @@ use Illuminate\Validation\ValidationException;
  * - Calcule les voix, le pourcentage des suffrages exprimés et le rang de chaque candidate active (rang à égalité partagé).
  * - Désigne les lauréates : les premières, autant que le collège du scrutin compte d’élues (R48, R52). Une égalité à la limite des places
  *   qualificatives n'est pas tranchée : elle est signalée pour départage par le comité (R49, modalité à préciser).
+ * - Un scrutin sans aucun votant n'a pas de lauréate : ses candidates sont éliminées, sans départage (R48).
  * - Indique si le quorum éventuel est atteint (R50).
  *
  * Le dépouillement peut être relancé tant que les résultats ne sont pas validés.
@@ -57,7 +58,7 @@ class DepouillerScrutin
             $voix = $scrutin->bulletins()->where('est_blanc', false)
                 ->selectRaw('candidate_id, count(*) as total')->groupBy('candidate_id')->pluck('total', 'candidate_id');
 
-            $egalite = $this->classer($scrutin, $voix, $exprimes);
+            $egalite = $this->classer($scrutin, $voix, $exprimes, $votants === 0);
             $taux = $inscrits === 0 ? 0.0 : round($votants * 100 / $inscrits, 2);
 
             $this->journal->handle(ActionAuditee::ScrutinDepouille, $scrutin, ['scrutin' => $scrutin->code, 'votants' => $votants, 'egalite' => $egalite]);
@@ -78,11 +79,12 @@ class DepouillerScrutin
     }
 
     /**
-     * Enregistre voix, pourcentage, rang et lauréates ; renvoie vrai si une égalité reste à départager (R49).
+     * Enregistre voix, pourcentage, rang et lauréates ; renvoie vrai si une égalité reste à départager (R49). Sans
+     * aucun votant, aucune place n'est attribuée : pas de lauréate, donc pas d'égalité (R48).
      *
      * @param  Collection<int, int>  $voix  candidate_id => nombre de voix
      */
-    private function classer(Scrutin $scrutin, Collection $voix, int $exprimes): bool
+    private function classer(Scrutin $scrutin, Collection $voix, int $exprimes, bool $sansVotant): bool
     {
         $scrutin->candidates()->update(['nb_voix' => null, 'pourcentage' => null, 'rang' => null, 'est_laureate' => false]);
 
@@ -91,7 +93,7 @@ class DepouillerScrutin
             ->sortByDesc('nb_voix')
             ->values();
 
-        $places = $scrutin->nbElues();
+        $places = $sansVotant ? 0 : $scrutin->nbElues();
         $rangPrecedent = 0;
         $voixPrecedentes = null;
 

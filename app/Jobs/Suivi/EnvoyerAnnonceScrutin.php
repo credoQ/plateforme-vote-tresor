@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Envoie une annonce aux inscrits d'un scrutin qui ont une adresse e-mail (celle du compte, sinon celle de la fiche agent).
- * Les agents sans contact voient l'annonce sur la plateforme.
+ * Les agents sans contact voient l'annonce sur la plateforme. L'annonce de publication n'est pas envoyée quand le
+ * comité masque les résultats de l'édition aux électeurs (R54).
  */
 class EnvoyerAnnonceScrutin implements ShouldQueue
 {
@@ -24,7 +25,10 @@ class EnvoyerAnnonceScrutin implements ShouldQueue
 
     public function handle(): void
     {
-        $scrutin = Scrutin::findOrFail($this->scrutinId);
+        $scrutin = Scrutin::with('phase.edition')->findOrFail($this->scrutinId);
+        if ($this->type === AnnonceScrutin::PUBLICATION && ! $scrutin->phase->edition->resultats_visibles) {
+            return;
+        }
 
         Inscription::query()
             ->where('scrutin_id', $scrutin->id)

@@ -9,7 +9,8 @@ use Illuminate\View\View;
 
 /**
  * Données du gabarit de l'espace électeur (components.layouts.electeur) : nom, matricule et initiales de l'utilisateur,
- * année de l'édition en cours, et lien vers la console de gestion pour un profil de gestion qui vote aussi.
+ * année de l'édition en cours, lien vers la console de gestion pour un profil de gestion qui vote aussi, et présence
+ * d'une édition aux résultats visibles, sans laquelle le menu « Résultats » est masqué (R54).
  */
 class EspaceElecteurComposer
 {
@@ -23,6 +24,7 @@ class EspaceElecteurComposer
             'initiales' => $utilisateur->initiales(),
             'editionEnCours' => Edition::anneeEnCours(),
             'consoleDeGestion' => $utilisateur->aAccesALaGestion() ? route('tableau-de-bord') : null,
+            'resultatsAccessibles' => Edition::resultatsVisiblesPour($utilisateur)->exists(),
         ]);
     }
 }

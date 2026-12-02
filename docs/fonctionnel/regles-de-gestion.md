@@ -102,7 +102,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 - **R51** · Les résultats sont validés par le comité d’organisation ; un procès-verbal numéroté est généré pour chaque scrutin puis les résultats sont publiés.
 - **R52** · Après publication, les lauréates d’un scrutin, autant que son collège compte d’élues, sont qualifiées pour la phase suivante.
 - **R53** · Les lauréates de la dernière phase sont proclamées « Femme modèle du Trésor » de l’édition : une par élue de chaque scrutin de cette phase.
-- **R54** · Les résultats d’une phase deviennent définitifs dès leur validation et leur publication par le comité d’organisation.
+- **R54** · Les résultats d’une phase deviennent définitifs dès leur validation et leur publication par le comité d’organisation. Le comité peut masquer aux électeurs les résultats d’une édition : ils restent alors consultables par les seuls profils de gestion.
 - **R55** · Les résultats publiés et les procès-verbaux sont archivés et ne peuvent plus être modifiés.
 
 ## Sécurité et traçabilité

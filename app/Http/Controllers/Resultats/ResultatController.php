@@ -105,7 +105,9 @@ class ResultatController extends Controller
     {
         $pv = $scrutin->procesVerbal;
         abort_if($pv?->fichier === null, 404);
-        abort_unless($scrutin->statut === StatutScrutin::ResultatsPublies || $request->user()->can('piloter') || $request->user()->can('observer'), 403);
+        // R54 : un électeur ne lit le procès-verbal publié que si le comité laisse les résultats de l'édition visibles.
+        $publieEtVisible = $scrutin->statut === StatutScrutin::ResultatsPublies && $scrutin->phase->edition->montreSesResultatsA($request->user());
+        abort_unless($publieEtVisible || $request->user()->can('piloter') || $request->user()->can('observer'), 403);
 
         $disposition = $request->query('format') === 'pdf' ? 'attachment' : 'inline';
 

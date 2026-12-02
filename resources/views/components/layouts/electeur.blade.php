@@ -20,7 +20,9 @@
         </a>
         <nav class="portail__nav" aria-label="Navigation principale">
             <a wire:navigate href="{{ route('espace') }}" @class(['est-actif' => $actif === 'espace']) @if ($actif === 'espace') aria-current="page" @endif><i data-lucide="house"></i>Mon espace</a>
-            <a wire:navigate href="{{ route('palmares') }}" @class(['est-actif' => $actif === 'palmares']) @if ($actif === 'palmares') aria-current="page" @endif><i data-lucide="trophy"></i>Résultats</a>
+            @if ($resultatsAccessibles)
+                <a wire:navigate href="{{ route('palmares') }}" @class(['est-actif' => $actif === 'palmares']) @if ($actif === 'palmares') aria-current="page" @endif><i data-lucide="trophy"></i>Résultats</a>
+            @endif
         </nav>
         <div class="portail__droite">
             @if ($consoleDeGestion)
@@ -54,7 +56,9 @@
     <x-pied-de-page class="portail__pied" />
     <nav class="portail__onglets" aria-label="Navigation principale">
         <a wire:navigate href="{{ route('espace') }}" @class(['est-actif' => $actif === 'espace'])><i data-lucide="house"></i>Mon espace</a>
-        <a wire:navigate href="{{ route('palmares') }}" @class(['est-actif' => $actif === 'palmares'])><i data-lucide="trophy"></i>Résultats</a>
+        @if ($resultatsAccessibles)
+            <a wire:navigate href="{{ route('palmares') }}" @class(['est-actif' => $actif === 'palmares'])><i data-lucide="trophy"></i>Résultats</a>
+        @endif
     </nav>
 </div>
 {{ $modales ?? '' }}

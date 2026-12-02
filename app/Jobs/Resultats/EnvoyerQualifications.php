@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Notification;
 /**
  * Après la publication des résultats d'un scrutin, prévient chaque lauréate : qualifiée pour la phase suivante
  * en phases 1 et 2 (R35, R52), Femme modèle du Trésor en finale (R53).
- * Une lauréate sans adresse e-mail voit l'information sur la plateforme.
+ * Une lauréate sans adresse e-mail voit l'information sur la plateforme. Rien n'est envoyé quand le comité masque les
+ * résultats de l'édition aux électeurs (R54).
  */
 class EnvoyerQualifications implements ShouldQueue
 {
@@ -27,7 +28,10 @@ class EnvoyerQualifications implements ShouldQueue
 
     public function handle(): void
     {
-        $scrutin = Scrutin::with('phase')->findOrFail($this->scrutinId);
+        $scrutin = Scrutin::with('phase.edition')->findOrFail($this->scrutinId);
+        if (! $scrutin->phase->edition->resultats_visibles) {
+            return;
+        }
         $phaseSuivante = $scrutin->phase->phaseSuivante();
 
         $scrutin->laureates()->actives()->with(['scrutin.phase.edition', 'agent.compte'])->get()

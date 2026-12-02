@@ -7,6 +7,7 @@ use App\Enums\Editions\StatutEdition;
 use App\Models\Candidate;
 use App\Models\Edition;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -15,7 +16,8 @@ use Livewire\Component;
 
 /**
  * Palmarès d'une édition (R53), à partir des seuls résultats publiés : femmes modèles et lauréates de chaque phase,
- * filtrés par édition, phase et recherche sans recharger la page. Ouvert à tout utilisateur connecté.
+ * filtrés par édition, phase et recherche sans recharger la page. Ouvert à tout utilisateur connecté ; un électeur ne
+ * voit que les éditions dont le comité laisse les résultats visibles (R54).
  */
 class Palmares extends Component
 {
@@ -54,9 +56,11 @@ class Palmares extends Component
     #[Computed]
     public function edition(): ?Edition
     {
-        return ((int) $this->annee > 0 ? Edition::where('annee', (int) $this->annee)->first() : null)
-            ?? Edition::where('statut', StatutEdition::EnCours->value)->first()
-            ?? Edition::orderByDesc('annee')->first();
+        $visibles = fn (): Builder => Edition::resultatsVisiblesPour(Auth::user());
+
+        return ((int) $this->annee > 0 ? $visibles()->where('annee', (int) $this->annee)->first() : null)
+            ?? $visibles()->where('statut', StatutEdition::EnCours->value)->first()
+            ?? $visibles()->orderByDesc('annee')->first();
     }
 
     /**
@@ -88,7 +92,7 @@ class Palmares extends Component
         return view('livewire.resultats.palmares', [
             'edition' => $this->edition,
             'palmares' => $this->palmares,
-            'annees' => Edition::orderByDesc('annee')->pluck('annee'),
+            'annees' => Edition::resultatsVisiblesPour(Auth::user())->orderByDesc('annee')->pluck('annee'),
             'phases' => $this->edition?->phases()->orderBy('numero')->get(['numero', 'libelle']) ?? collect(),
             'totalLaureates' => $this->palmares === null ? 0 : $this->palmares['phases']->sum(fn (array $ligne): int => $ligne['laureates']->count()),
             'filtresActifs' => trim($this->recherche) !== '' || $this->phase !== '',

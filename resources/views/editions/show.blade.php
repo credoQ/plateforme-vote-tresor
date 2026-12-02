@@ -15,6 +15,7 @@
                 <a wire:navigate href="{{ route('tableau-de-bord') }}" class="btn btn-secondaire"><i data-lucide="chart-line"></i>Tableau de bord</a>
                 <a href="{{ route('exports.point-edition', $edition) }}" class="btn btn-secondaire"><i data-lucide="file-chart-column"></i>Point sur l’édition</a>
             @endif
+            <button type="button" class="btn btn-secondaire" data-ouvrir="modale-visibilite-resultats"><i data-lucide="{{ $edition->resultats_visibles ? 'eye-off' : 'eye' }}"></i>{{ $edition->resultats_visibles ? 'Masquer les résultats' : 'Afficher les résultats' }}</button>
         </div>
     </div>
 
@@ -23,6 +24,7 @@
         <li>Vote pour soi-même <strong>{{ $edition->vote_pour_soi_autorise ? 'Autorisé' : 'Non' }}</strong></li>
         <li>Quorum <strong>{{ $edition->quorum === null ? 'Aucun' : number_format((float) $edition->quorum, 0, ',', ' ').' %' }}</strong></li>
         <li>Rééligibilité <strong>{{ $edition->delai_reeligibilite }} an(s)</strong></li>
+        <li>Résultats pour les électeurs <strong>{{ $edition->resultats_visibles ? 'Visibles' : 'Masqués' }}</strong></li>
     </ul>
 
     <nav class="carte frise-phases espace-bloc" aria-label="Phases de l’édition">
@@ -209,6 +211,16 @@
                     </div>
                 </form>
             </div>
+        @endif
+        @if ($edition->resultats_visibles)
+            <x-modale-confirmation id="modale-visibilite-resultats" :titre="'Masquer les résultats de l’édition '.$edition->annee.' ?'" :action="route('editions.visibilite-resultats', $edition)" bouton="Masquer les résultats" icone="eye-off">
+                Les électeurs ne verront plus le palmarès ni les résultats publiés de l’édition, ni leur qualification pour la phase suivante, et ne recevront pas d’e-mail à la publication des résultats. Le comité, les points focaux et les observateurs les voient toujours.
+            </x-modale-confirmation>
+        @else
+            <x-modale-confirmation id="modale-visibilite-resultats" :titre="'Afficher les résultats de l’édition '.$edition->annee.' ?'" :action="route('editions.visibilite-resultats', $edition)" bouton="Afficher les résultats" icone="eye">
+                Les électeurs verront le palmarès et les résultats publiés de l’édition, ainsi que leur qualification pour la phase suivante. Les e-mails déjà omis pendant le masquage ne sont pas envoyés.
+                <x-slot:champs><input type="hidden" name="visibles" value="1"></x-slot:champs>
+            </x-modale-confirmation>
         @endif
         @if ($edition->estModifiable())
             <x-modale-confirmation id="modale-lancer" :titre="'Lancer l’édition '.$edition->annee.' ?'" :action="route('editions.lancer', $edition)" bouton="Lancer l’édition" icone="rocket">

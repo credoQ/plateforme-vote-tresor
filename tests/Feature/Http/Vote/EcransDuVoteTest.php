@@ -223,14 +223,14 @@ class EcransDuVoteTest extends TestCase
         $compte = User::factory()->pourAgent($this->clarisse)->avecRoles(CodeRole::Electeur)->create();
         $candidature = $this->candidate($this->clarisse);
 
-        $this->actingAs($compte)->get(route('espace'))->assertOk()->assertSee('Ma candidature')->assertDontSee('Retirer ma candidature');
+        $this->actingAs($compte)->get(route('espace'))->assertOk()->assertDontSee('Ma candidature');
         $this->post(route('candidatures.desister', $candidature))->assertForbidden();
 
         $pointFocal = User::factory()->pointFocalDe(Structure::where('code', 'DIA')->firstOrFail())->create();
         $this->actingAs($pointFocal)->post(route('candidatures.desister', $candidature), ['motif' => 'Raisons personnelles'])->assertSessionHas('succes');
         $this->assertSame(StatutCandidate::Desactivee, $candidature->fresh()->statut);
         $this->assertTrue($candidature->fresh()->desactiveePar->is($pointFocal));
-        $this->actingAs($compte)->get(route('espace'))->assertSee('Candidature retirée le')->assertDontSee('Réactiver ma candidature');
+        $this->actingAs($compte)->get(route('espace'))->assertDontSee('Candidature retirée');
 
         $this->actingAs($pointFocal)->post(route('candidatures.reactiver', $candidature))->assertSessionHas('succes');
         $this->assertTrue($candidature->fresh()->estActive());

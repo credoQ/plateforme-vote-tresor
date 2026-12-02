@@ -23,7 +23,7 @@ class EspaceElecteurTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * R32 : la candidate garde la main sur sa photo, mais ne retire plus elle-même sa candidature.
+     * R32 : la candidate ne gère ni sa candidature ni sa photo depuis son espace.
      */
     public function test_r32_la_candidate_ne_retire_pas_sa_candidature_depuis_son_espace(): void
     {
@@ -34,7 +34,7 @@ class EspaceElecteurTest extends TestCase
         $this->actingAs($elle)->post(route('candidatures.desister', $candidate))->assertForbidden();
 
         $this->assertSame(StatutCandidate::Active, $candidate->fresh()->statut);
-        $this->assertTrue($elle->can('changerPhoto', $candidate));
+        $this->assertFalse($elle->can('changerPhoto', $candidate));
     }
 
     public function test_le_palmares_change_d_edition_sans_rechargement(): void

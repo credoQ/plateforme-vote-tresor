@@ -73,11 +73,11 @@ class PhotoCandidateTest extends TestCase
     }
 
     /**
-     * R32 : la candidate gère sa propre photo, depuis son espace ; elle la retire, le fichier est supprimé.
+     * R4 : le point focal de sa structure ajoute puis retire la photo de la candidate ; le fichier est supprimé.
      */
-    public function test_r32_la_candidate_ajoute_puis_retire_sa_photo(): void
+    public function test_r4_le_point_focal_ajoute_puis_retire_la_photo(): void
     {
-        $this->actingAs(User::factory()->pourAgent($this->candidate->agent)->avecRoles(CodeRole::Electeur)->create());
+        $this->actingAs(User::factory()->pointFocalDe(Structure::where('code', 'DIA')->firstOrFail())->create());
 
         $this->envoyer(UploadedFile::fake()->image('moi.png', 600, 690))->assertHasNoErrors();
         $chemin = $this->candidate->fresh()->photo;
@@ -89,10 +89,14 @@ class PhotoCandidateTest extends TestCase
     }
 
     /**
-     * R4 : un point focal d'une autre structure, ou un simple électeur, ne peut pas changer la photo.
+     * R4, R32 : un point focal d'une autre structure, un simple électeur, ou la candidate elle-même ne peut pas changer
+     * la photo.
      */
     public function test_r4_refuse_la_fenetre_a_qui_ne_peut_pas_desactiver_la_candidate(): void
     {
+        $this->actingAs(User::factory()->pourAgent($this->candidate->agent)->avecRoles(CodeRole::Electeur)->create());
+        Livewire::test(PhotoCandidate::class)->call('ouvrir', $this->candidate->id)->assertForbidden();
+
         $this->actingAs(User::factory()->pointFocalDe(Structure::where('code', 'DR')->firstOrFail())->create());
         Livewire::test(PhotoCandidate::class)->call('ouvrir', $this->candidate->id)->assertForbidden();
 

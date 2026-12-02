@@ -10,7 +10,7 @@ Ce module permet aux électeurs de voter en ligne pendant la période d’ouvert
 
 - [x] L’affichage, pour chaque électeur, du seul scrutin auquel il est inscrit pour la phase en cours.
 - [x] La consultation de la liste des candidates du scrutin (nom, prénoms, structure), avec recherche par nom et par structure.
-- [x] L’espace de la candidate : sa candidature et sa photo sur le bulletin (le retrait passe par le point focal, le comité ou l’administrateur).
+- [x] L’espace électeur n’affiche pas la candidature : son retrait et la photo du bulletin passent par le point focal, le comité ou l’administrateur.
 - [x] Le vote avec confirmation, puis délivrance d’un accusé de vote sans indication du choix exprimé.
 - [x] L’enregistrement séparé de l’émargement (qui a voté) et du bulletin (pour qui), garantissant le secret du vote.
 - [x] L’accès depuis un ordinateur ou un téléphone mobile (interface adaptative).
@@ -29,7 +29,7 @@ Ce module permet aux électeurs de voter en ligne pendant la période d’ouvert
 
 ## Acteurs
 
-Électeur ; candidate (photo du bulletin depuis son espace).
+Électeur.
 
 ## Entités du MCD
 

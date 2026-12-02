@@ -21,7 +21,7 @@
                     <td class="nombre">{{ $scrutin['votants'] }}</td>
                     <td class="nombre">{{ number_format($scrutin['taux'], 1, ',', ' ') }} %</td>
                     <td>@if ($scrutin['quorum'] !== null){{ $scrutin['quorum'] ? 'Atteint' : 'Non atteint' }}@endif</td>
-                    <td>@if ($scrutin['sansVotant'])<span class="mention">Aucune : aucun votant</span>@endif{{ implode(', ', $scrutin['laureates']) }}@if ($scrutin['aDepartager']) <span class="mention">{{ $scrutin['laureates'] === [] ? '' : '+ ' }}ex æquo à départager</span>@elseif ($scrutin['provisoire'] && ! $scrutin['sansVotant']) <span class="mention">(provisoire)</span>@endif</td>
+                    <td>@if ($scrutin['aucuneLaureate'])<span class="mention">Aucune : {{ $scrutin['sansVotant'] ? 'aucun votant' : 'aucune voix' }}</span>@endif{{ implode(', ', $scrutin['laureates']) }}@if ($scrutin['aDepartager']) <span class="mention">{{ $scrutin['laureates'] === [] ? '' : '+ ' }}ex æquo à départager</span>@elseif ($scrutin['provisoire'] && ! $scrutin['aucuneLaureate']) <span class="mention">(provisoire)</span>@endif</td>
                 </tr>
             @endforeach
         </tbody>

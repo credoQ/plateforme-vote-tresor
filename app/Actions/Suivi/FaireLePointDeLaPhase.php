@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 class FaireLePointDeLaPhase
 {
     /**
-     * @return array{libelle: string, statut: string, debut: string|null, fin: string|null, inscrits: int, votants: int, taux: float, termines: int, scrutins: list<array{code: string, libelle: string, statut: string, inscrits: int, votants: int, taux: float, quorum: bool|null, laureates: list<string>, provisoire: bool, aDepartager: bool, sansVotant: bool}>, attention: array{visible: bool, egalites: list<array{code: string, libelle: string, voix: int|null, candidates: list<string>}>, sansVotant: list<array{code: string, libelle: string, inscrits: int}>}}
+     * @return array{libelle: string, statut: string, debut: string|null, fin: string|null, inscrits: int, votants: int, taux: float, termines: int, scrutins: list<array{code: string, libelle: string, statut: string, inscrits: int, votants: int, taux: float, quorum: bool|null, laureates: list<string>, provisoire: bool, aDepartager: bool, sansVotant: bool, aucuneLaureate: bool}>, attention: array{visible: bool, egalites: list<array{code: string, libelle: string, voix: int|null, candidates: list<string>}>, sansVotant: list<array{code: string, libelle: string, inscrits: int}>}}
      */
     public function handle(Phase $phase): array
     {
@@ -46,6 +46,7 @@ class FaireLePointDeLaPhase
                 'provisoire' => $depouille && $scrutin->statut !== StatutScrutin::ResultatsPublies,
                 'aDepartager' => (bool) $scrutin->procesVerbal?->egalite_a_departager,
                 'sansVotant' => $depouille && $votants === 0,
+                'aucuneLaureate' => $depouille && $scrutin->laureates->isEmpty() && ! $scrutin->procesVerbal->egalite_a_departager,
             ];
         });
 

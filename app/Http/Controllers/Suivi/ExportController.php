@@ -6,6 +6,7 @@ use App\Actions\Documents\LienVerification;
 use App\Actions\Documents\LignesExport;
 use App\Actions\Documents\TableauPdf;
 use App\Actions\Resultats\EtatDesResultats;
+use App\Actions\Suivi\FaireLePointDeLaPhase;
 use App\Actions\Suivi\FaireLePointDeLEdition;
 use App\Actions\Suivi\FaireLePointDuScrutin;
 use App\Enums\Acces\CodeRole;
@@ -13,6 +14,7 @@ use App\Enums\Scrutins\StatutScrutin;
 use App\Http\Controllers\Controller;
 use App\Models\Edition;
 use App\Models\Export;
+use App\Models\Phase;
 use App\Models\Scrutin;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -127,6 +129,26 @@ class ExportController extends Controller
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.Str::slug("point-edition-{$edition->annee}").'.pdf"',
+        ]);
+    }
+
+    /**
+     * Point sur une phase en PDF : participation de la phase et de ses scrutins classés par taux, lauréates
+     * (provisoires avant la publication) et points d'attention (ex æquo à départager, scrutins sans votant). Comité,
+     * observateur et administrateur, qui suivent toute la DGTCP.
+     */
+    public function pointPhase(Request $request, Phase $phase, FaireLePointDeLaPhase $point): Response
+    {
+        $pdf = Pdf::loadView('exports.point-phase', [
+            'edition' => $phase->edition,
+            'point' => $point->handle($phase),
+            'editeLe' => now(),
+            'editePar' => $request->user()->name,
+        ])->setPaper('a4')->setOption('isFontSubsettingEnabled', true)->output();
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug("point-{$phase->edition->annee}-phase-{$phase->numero}").'.pdf"',
         ]);
     }
 

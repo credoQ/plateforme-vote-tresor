@@ -62,25 +62,6 @@
 
     @foreach ($point['phases'] as $phase)
         <h2>{{ $phase['libelle'] }} : scrutins</h2>
-        @if ($phase['scrutins'] === [])
-            <p class="mention">Aucun scrutin généré.</p>
-        @else
-            <table class="donnees">
-                <thead><tr><th>Scrutin</th><th>Statut</th><th class="nombre">Inscrits</th><th class="nombre">Votants</th><th class="nombre">Taux</th><th>Quorum</th><th>Lauréate(s)</th></tr></thead>
-                <tbody>
-                    @foreach ($phase['scrutins'] as $scrutin)
-                        <tr>
-                            <td><strong>{{ $scrutin['code'] }}</strong> · {{ $scrutin['libelle'] }}</td>
-                            <td>{{ $scrutin['statut'] }}</td>
-                            <td class="nombre">{{ $scrutin['inscrits'] }}</td>
-                            <td class="nombre">{{ $scrutin['votants'] }}</td>
-                            <td class="nombre">{{ number_format($scrutin['taux'], 1, ',', ' ') }} %</td>
-                            <td>@if ($scrutin['quorum'] !== null){{ $scrutin['quorum'] ? 'Atteint' : 'Non atteint' }}@endif</td>
-                            <td>{{ implode(', ', $scrutin['laureates']) }}@if ($scrutin['provisoire']) <span class="mention">(provisoire)</span>@endif</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
+        <x-pdf.scrutins-de-phase :phase="$phase" />
     @endforeach
 </x-pdf.document>

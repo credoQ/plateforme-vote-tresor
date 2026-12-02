@@ -108,6 +108,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/scrutins/{scrutin}/prolonger', [ResultatController::class, 'prolonger'])->name('resultats.prolonger');
         Route::post('/scrutins/{scrutin}/valider', [ResultatController::class, 'valider'])->name('resultats.valider');
         Route::post('/scrutins/{scrutin}/publier', [ResultatController::class, 'publier'])->name('resultats.publier');
+        Route::get('/phases/{phase}/resultats', [ResultatController::class, 'phase'])->name('phases.resultats');
         Route::post('/scrutins/{scrutin}/proces-verbal', [ResultatController::class, 'regenerer'])->name('resultats.regenerer');
     });
 

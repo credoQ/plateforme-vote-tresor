@@ -14,6 +14,7 @@ use App\Http\Controllers\Scrutins\ScrutinController;
 use App\Jobs\Resultats\GenererFichierProcesVerbal;
 use App\Models\Candidate;
 use App\Models\Edition;
+use App\Models\Phase;
 use App\Models\Scrutin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,14 @@ class ResultatController extends Controller
         $pv = $valider->handle($scrutin, $request->user());
 
         return $this->retour($scrutin, "Les résultats sont validés : procès-verbal n° {$pv->numero}.");
+    }
+
+    /**
+     * Résultats des scrutins dépouillés d'une phase, à valider ou publier par lot (composant Resultats\ResultatsDeLaPhase).
+     */
+    public function phase(Phase $phase): View
+    {
+        return view('resultats.phase', ['phase' => $phase->load('edition')]);
     }
 
     public function publier(Scrutin $scrutin, PublierResultats $publier): RedirectResponse

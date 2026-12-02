@@ -78,7 +78,7 @@ class FaireLePointDeLEdition
     }
 
     /**
-     * Agents distincts inscrits sur au moins une liste de l'édition, et ceux qui ont voté au moins une fois.
+     * Agents distincts inscrits sur au moins une liste de l'édition, et ceux qui ont voté dans au moins une phase (chacun compté une fois).
      *
      * @return array{inscrits: int, votants: int, taux: float}
      */

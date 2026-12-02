@@ -23,10 +23,11 @@
     <table class="chiffres">
         <tr>
             <td><div class="chiffre__libelle">Agents inscrits</div><div class="chiffre__valeur">{{ number_format($point['global']['inscrits'], 0, ',', ' ') }}</div></td>
-            <td><div class="chiffre__libelle">Ont voté au moins une fois</div><div class="chiffre__valeur">{{ number_format($point['global']['votants'], 0, ',', ' ') }}</div></td>
+            <td><div class="chiffre__libelle">Agents ayant voté</div><div class="chiffre__valeur">{{ number_format($point['global']['votants'], 0, ',', ' ') }}</div></td>
             <td><div class="chiffre__libelle">Taux de participation</div><div class="chiffre__valeur">{{ number_format($point['global']['taux'], 1, ',', ' ') }} %</div></td>
         </tr>
     </table>
+    <p class="mention">Chaque agent est compté une fois, même s’il a voté dans plusieurs phases.</p>
 
     <h2>Phases</h2>
     <table class="donnees">

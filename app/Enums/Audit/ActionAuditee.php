@@ -23,6 +23,7 @@ enum ActionAuditee: string
     case AffectationTerminee = 'AFFECTATION_TERMINEE';
     case EditionLancee = 'EDITION_LANCEE';
     case EditionSupprimee = 'EDITION_SUPPRIMEE';
+    case VisibiliteResultatsModifiee = 'VISIBILITE_RESULTATS_MODIFIEE';
     case PhaseOuverte = 'PHASE_OUVERTE';
     case PhaseCloturee = 'PHASE_CLOTUREE';
     case ScrutinsGeneres = 'SCRUTINS_GENERES';
@@ -70,6 +71,7 @@ enum ActionAuditee: string
             self::AffectationTerminee => 'Affectation terminée',
             self::EditionLancee => 'Édition lancée',
             self::EditionSupprimee => 'Édition supprimée',
+            self::VisibiliteResultatsModifiee => 'Visibilité des résultats modifiée',
             self::PhaseOuverte => 'Phase ouverte',
             self::PhaseCloturee => 'Phase clôturée',
             self::ScrutinsGeneres => 'Scrutins générés',

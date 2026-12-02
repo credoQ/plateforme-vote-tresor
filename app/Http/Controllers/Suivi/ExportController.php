@@ -187,7 +187,8 @@ class ExportController extends Controller
         $utilisateur = $request->user();
         $scrutin->load(['phase.edition', 'poleElectoral', 'procesVerbal']);
         abort_if($scrutin->procesVerbal === null, 404);
-        abort_unless($scrutin->statut === StatutScrutin::ResultatsPublies || $utilisateur->can('piloter') || $utilisateur->can('observer'), 403);
+        $publieEtVisible = $scrutin->statut === StatutScrutin::ResultatsPublies && $scrutin->phase->edition->montreSesResultatsA($utilisateur);
+        abort_unless($publieEtVisible || $utilisateur->can('piloter') || $utilisateur->can('observer'), 403);
 
         $donnees = $etat->handle($scrutin);
         $pdf = Pdf::loadView('exports.etat-resultats', [
@@ -234,6 +235,8 @@ class ExportController extends Controller
     public function resultats(Request $request, Scrutin $scrutin): StreamedResponse|Response
     {
         abort_unless($scrutin->statut === StatutScrutin::ResultatsPublies, 404);
+        // R54 : résultats masqués aux électeurs par le comité.
+        abort_unless($scrutin->phase->edition->montreSesResultatsA($request->user()), 404);
 
         ['entete' => $entete, 'lignes' => $lignes] = $this->lignesExport->resultats($scrutin);
 

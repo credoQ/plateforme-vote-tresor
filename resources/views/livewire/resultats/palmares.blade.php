@@ -9,7 +9,7 @@
     </div>
 
     @if ($palmares === null)
-        <div class="carte"><div class="carte__corps"><div class="etat-vide"><i data-lucide="trophy"></i><p>Aucune édition n’est encore organisée.</p></div></div></div>
+        <div class="carte"><div class="carte__corps"><div class="etat-vide"><i data-lucide="trophy"></i><p>Aucun résultat n’est disponible pour l’instant.</p></div></div></div>
     @else
         <div class="carte espace-bloc">
             <div class="barre-filtres">

@@ -21,7 +21,8 @@ use Livewire\Component;
  * Accueil de l'espace électeur : son scrutin de la phase ouverte, sa qualification et les résultats publiés.
  * L'état du scrutin se rafraîchit seul pendant une phase ouverte. La candidature (retrait, photo du bulletin) n'y
  * apparaît pas : elle se gère par le point focal, le comité ou l'administrateur (R32). Aucun choix de vote n'y
- * transite.
+ * transite. Quand le comité masque les résultats de l'édition en cours, l'électeur n'en voit rien : ni résultats
+ * publiés, ni qualification, ni titre de femme modèle (R54).
  */
 class Accueil extends Component
 {
@@ -49,17 +50,18 @@ class Accueil extends Component
     {
         $utilisateur = $this->utilisateur()->loadMissing('agent');
         $scrutin = $this->inscription?->scrutin;
+        $resultatsVisibles = Edition::enCours()->resultatsVisiblesPour($utilisateur)->exists();
 
         return view('livewire.electeur.accueil', [
             'prenom' => $utilisateur->agent ? Str::of($utilisateur->agent->prenoms)->before(' ')->toString() : $utilisateur->name,
             'affectation' => $utilisateur->agent?->affectationLe(),
-            'qualification' => $utilisateur->agent_id === null ? null : $this->qualification($utilisateur->agent_id),
-            'femmeModele' => $this->femmeModele($utilisateur->agent_id),
+            'qualification' => $utilisateur->agent_id === null || ! $resultatsVisibles ? null : $this->qualification($utilisateur->agent_id),
+            'femmeModele' => $resultatsVisibles ? $this->femmeModele($utilisateur->agent_id) : null,
             'inscription' => $this->inscription,
             'scrutin' => $scrutin,
             'peutVoter' => $scrutin !== null && ! $this->inscription->a_vote && $scrutin->statut === StatutScrutin::Ouvert && $utilisateur->can('voter'),
             'nbCandidates' => $scrutin?->statut === StatutScrutin::Ouvert ? $scrutin->candidates()->actives()->count() : null,
-            'resultatsPublies' => $this->resultatsPublies(),
+            'resultatsPublies' => $resultatsVisibles ? $this->resultatsPublies() : new Collection,
             'echeance' => $this->prochaineEcheance($scrutin),
         ]);
     }

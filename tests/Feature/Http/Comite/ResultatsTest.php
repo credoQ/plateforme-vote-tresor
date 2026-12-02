@@ -7,6 +7,7 @@ use App\Actions\Scrutins\GenererScrutins;
 use App\Actions\Scrutins\OuvrirScrutin;
 use App\Actions\Vote\DeposerBulletin;
 use App\Enums\Acces\CodeRole;
+use App\Enums\Audit\ActionAuditee;
 use App\Enums\Editions\Decoupage;
 use App\Enums\Editions\StatutPhase;
 use App\Enums\Scrutins\StatutScrutin;
@@ -18,6 +19,8 @@ use App\Models\Phase;
 use App\Models\Scrutin;
 use App\Models\Structure;
 use App\Models\User;
+use App\Notifications\AnnonceScrutin;
+use App\Notifications\QualificationCandidate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -93,6 +96,48 @@ class ResultatsTest extends TestCase
         $this->get(route('palmares', ['recherche' => $this->femmes[0]->matricule]))->assertSee($this->femmes[0]->nomComplet());
         $this->get(route('palmares', ['recherche' => 'personne-inconnue']))
             ->assertDontSee($this->femmes[0]->nomComplet())->assertSee('Aucune lauréate ne correspond à la recherche.');
+        $this->get(route('resultats.proces-verbal', $this->scrutin))->assertOk();
+    }
+
+    /**
+     * R54 : le comité masque les résultats de l'édition aux électeurs : ni palmarès, ni résultats, ni procès-verbal, ni
+     * qualification, ni e-mail à la publication ; les profils de gestion les voient toujours. Réaffichés, ils
+     * redeviennent visibles.
+     */
+    public function test_r54_le_comite_masque_les_resultats_aux_electeurs(): void
+    {
+        $this->assertTrue($this->scrutin->phase->edition->resultats_visibles, 'Visibles par défaut.');
+        $laureate = User::factory()->pourAgent($this->femmes[0])->avecRoles(CodeRole::Electeur)->create();
+        $this->voter([0, 0, 1]);
+        $this->travelTo(Carbon::parse('2026-11-18 11:00:00'));
+        $this->actingAs($this->comite)->post(route('scrutins.fermer', $this->scrutin));
+        $this->post(route('resultats.depouiller', $this->scrutin));
+        $this->post(route('resultats.valider', $this->scrutin));
+
+        $edition = $this->scrutin->phase->edition;
+        $this->post(route('editions.visibilite-resultats', $edition))->assertSessionHas('succes');
+        $this->assertFalse($edition->fresh()->resultats_visibles);
+        $this->assertDatabaseHas('journal_audit', ['action' => ActionAuditee::VisibiliteResultatsModifiee->value]);
+        $this->get(route('editions.show', $edition))->assertSee('Masqués')->assertSee('Afficher les résultats');
+
+        $this->post(route('resultats.publier', $this->scrutin))->assertSessionHasNoErrors();
+        Notification::assertSentOnDemandTimes(AnnonceScrutin::class, 0);
+        Notification::assertSentOnDemandTimes(QualificationCandidate::class, 0);
+
+        $this->actingAs($laureate)->get(route('palmares'))->assertOk()->assertSee('Aucun résultat n’est disponible pour l’instant.');
+        $this->get(route('espace'))->assertDontSee('Vous êtes qualifiée')->assertDontSee('>Résultats</a>', false);
+        $this->get(route('resultats.proces-verbal', $this->scrutin))->assertForbidden();
+        $this->get(route('exports.etat-resultats', $this->scrutin))->assertForbidden();
+        $this->get(route('exports.resultats', [$this->scrutin, 'format' => 'pdf']))->assertNotFound();
+        $this->post(route('editions.visibilite-resultats', $edition), ['visibles' => 1])->assertForbidden();
+
+        $this->actingAs(User::factory()->avecRoles(CodeRole::Observateur)->create())
+            ->get(route('palmares'))->assertOk()->assertSee($this->femmes[0]->nomComplet());
+        $this->get(route('resultats.proces-verbal', $this->scrutin))->assertOk();
+
+        $this->actingAs($this->comite)->post(route('editions.visibilite-resultats', $edition), ['visibles' => 1]);
+        $this->actingAs($laureate)->get(route('palmares'))->assertDontSee('Aucun résultat n’est disponible pour l’instant.');
+        $this->get(route('espace'))->assertSee('Vous êtes qualifiée');
         $this->get(route('resultats.proces-verbal', $this->scrutin))->assertOk();
     }
 

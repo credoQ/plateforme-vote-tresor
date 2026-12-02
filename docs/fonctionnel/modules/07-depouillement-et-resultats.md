@@ -29,6 +29,7 @@ Ce module calcule les résultats à la clôture du scrutin et organise la qualif
 - [x] Écrans : fermeture manuelle si l'heure est passée, dépouillement, résultats provisoires réservés au comité et à l'observateur, départage des ex-æquo, prolongation, validation, publication, procès-verbal, palmarès pour tous
 - [x] Écran « Résultats de la phase » (comité) : scrutins dépouillés filtrés « à valider » ou « à publier », validation et publication groupées des scrutins cochés (`TraiterResultatsEnLot`), chacun par l'action habituelle, un refus n'empêchant pas les autres (R51)
 - [x] État PDF des lauréates qualifiées pour la phase suivante (`EtablirQualifiees`), regroupées par pôle, avec les ex æquo, les scrutins sans lauréate et ceux aux résultats non publiés ; provisoire tant que toute la phase n'est pas publiée ; seulement pour une phase suivie d'une autre (R48, R49, R52)
+- [x] Visibilité des résultats pour les électeurs, réglée par le comité sur la fiche de l'édition (visibles par défaut, modifiable à tout moment, journalisée) : masqués, les électeurs ne voient ni le palmarès, ni les résultats et procès-verbaux publiés, ni leur qualification ou leur titre de femme modèle, et ne reçoivent pas les e-mails de publication ; les profils de gestion voient tout (R54)
 - [x] Journalisation de la validation et de la publication (R56, module 08)
 - [x] Notification des lauréates à la publication : qualification pour la phase suivante (R35, R52), proclamation des femmes modèles du Trésor à la dernière phase (R53) ; e-mail (file « mails ») et bandeau sur l'accueil
 
@@ -63,5 +64,5 @@ Règles R47 à R55, extraites de [regles-de-gestion.md](../regles-de-gestion.md)
 - **R51** · Les résultats sont validés par le comité d’organisation ; un procès-verbal numéroté est généré pour chaque scrutin puis les résultats sont publiés.
 - **R52** · Après publication, les lauréates d’un scrutin, autant que son collège compte d’élues, sont qualifiées pour la phase suivante.
 - **R53** · Les lauréates de la dernière phase sont proclamées « Femme modèle du Trésor » de l’édition : une par élue de chaque scrutin de cette phase.
-- **R54** · Les résultats d’une phase deviennent définitifs dès leur validation et leur publication par le comité d’organisation.
+- **R54** · Les résultats d’une phase deviennent définitifs dès leur validation et leur publication par le comité d’organisation. Le comité peut masquer aux électeurs les résultats d’une édition : ils restent alors consultables par les seuls profils de gestion.
 - **R55** · Les résultats publiés et les procès-verbaux sont archivés et ne peuvent plus être modifiés.

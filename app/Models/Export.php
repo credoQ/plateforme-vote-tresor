@@ -30,6 +30,10 @@ class Export extends Model
 
     public const CANDIDATES = 'candidates';
 
+    public const PROCES_VERBAUX = 'proces-verbaux';
+
+    public const RESULTATS = 'resultats';
+
     /**
      * Délai de téléchargement d'une archive prête.
      */

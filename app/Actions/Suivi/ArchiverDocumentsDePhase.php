@@ -5,13 +5,17 @@ namespace App\Actions\Suivi;
 use App\Actions\Documents\LienVerification;
 use App\Actions\Documents\LignesExport;
 use App\Actions\Documents\TableauPdf;
+use App\Actions\Resultats\EtatDesResultats;
 use App\Actions\Scrutins\DecouperCirconscriptions;
+use App\Enums\Scrutins\StatutScrutin;
 use App\Jobs\Suivi\PreparerArchivePhase;
 use App\Models\Export;
 use App\Models\Phase;
 use App\Models\Scrutin;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -19,7 +23,9 @@ use InvalidArgumentException;
  * Archive ZIP des documents d'une phase, un PDF par scrutin (module 08) :
  * - listes électorales : la liste de chaque scrutin, et, dans un dossier à part, les agents de chaque zone de vote
  *   sans scrutin (aucune femme en service, R22) ;
- * - candidates : la liste des candidates de chaque scrutin.
+ * - candidates : la liste des candidates de chaque scrutin ;
+ * - procès-verbaux : le procès-verbal généré de chaque scrutin validé ou publié (R51) ;
+ * - résultats définitifs : l'état des résultats de chaque scrutin publié (R54).
  *
  * Un PDF de scrutin porte le QR code de vérification en ligne. L'archive se prépare en file d'attente, par paquets,
  * et rejoint « Mes exports » de son auteur (PreparerExports) : téléchargeable deux heures, puis supprimée.
@@ -29,7 +35,36 @@ class ArchiverDocumentsDePhase
     /**
      * @var array<string, string>
      */
-    public const TYPES = [Export::LISTES => 'Listes électorales', Export::CANDIDATES => 'Candidates'];
+    public const TYPES = [
+        Export::LISTES => 'Listes électorales',
+        Export::CANDIDATES => 'Candidates',
+        Export::PROCES_VERBAUX => 'Procès-verbaux',
+        Export::RESULTATS => 'Résultats définitifs',
+    ];
+
+    /**
+     * Nom de l'archive, avant la phase et l'année.
+     *
+     * @var array<string, string>
+     */
+    private const FICHIERS = [
+        Export::LISTES => 'listes-electorales',
+        Export::CANDIDATES => 'candidates',
+        Export::PROCES_VERBAUX => 'proces-verbaux',
+        Export::RESULTATS => 'resultats-definitifs',
+    ];
+
+    /**
+     * Ce qui manque quand l'archive n'a encore aucun document.
+     *
+     * @var array<string, string>
+     */
+    public const VIDE = [
+        Export::LISTES => 'Les scrutins de la phase ne sont pas encore générés.',
+        Export::CANDIDATES => 'Les scrutins de la phase ne sont pas encore générés.',
+        Export::PROCES_VERBAUX => 'Aucun procès-verbal n’est encore généré pour cette phase : validez d’abord des résultats.',
+        Export::RESULTATS => 'Aucun résultat n’est encore publié pour cette phase.',
+    ];
 
     public const PAQUET = 10;
 
@@ -39,6 +74,7 @@ class ArchiverDocumentsDePhase
         private TableauPdf $tableauPdf,
         private LienVerification $lien,
         private PreparerExports $exports,
+        private EtatDesResultats $etatDesResultats,
     ) {}
 
     /**
@@ -61,7 +97,7 @@ class ArchiverDocumentsDePhase
             $auteur,
             $type,
             self::TYPES[$type].' · '.$phase->libelle.' '.$phase->edition->annee,
-            ($type === Export::LISTES ? 'listes-electorales' : 'candidates').'-'.Str::slug($phase->libelle).'-'.$phase->edition->annee.'.zip',
+            self::FICHIERS[$type].'-'.Str::slug($phase->libelle).'-'.$phase->edition->annee.'.zip',
             count($plan),
             $phase,
         );
@@ -112,13 +148,20 @@ class ArchiverDocumentsDePhase
 
     /**
      * Documents de l'archive : un par scrutin, puis, pour les listes, un par zone de vote sans scrutin qui compte des
-     * agents en service à la date de gel. Rien tant que la phase n'a pas de scrutin.
+     * agents en service à la date de gel. Rien tant que la phase n'a pas de scrutin. Les procès-verbaux ne portent que
+     * sur les scrutins dont le procès-verbal est généré, les résultats définitifs sur les scrutins publiés.
      *
      * @return list<array{scrutin: int|null, libelle: string, structures: list<int>, chemin: string}>
      */
     private function plan(Phase $phase, string $type): array
     {
-        $scrutins = $phase->scrutins()->orderBy('code')->get(['id', 'code', 'libelle']);
+        $scrutins = $phase->scrutins()
+            ->when($type === Export::PROCES_VERBAUX, fn ($q) => $q
+                ->whereIn('statut', [StatutScrutin::ResultatsValides->value, StatutScrutin::ResultatsPublies->value])
+                ->whereHas('procesVerbal', fn ($pv) => $pv->whereNotNull('fichier')))
+            ->when($type === Export::RESULTATS, fn ($q) => $q->where('statut', StatutScrutin::ResultatsPublies->value))
+            ->orderBy('code')
+            ->get(['id', 'code', 'libelle']);
         if ($scrutins->isEmpty()) {
             return [];
         }
@@ -159,6 +202,22 @@ class ArchiverDocumentsDePhase
         }
 
         $scrutin = Scrutin::findOrFail($document['scrutin']);
+
+        if ($type === Export::PROCES_VERBAUX) {
+            return Storage::disk('local')->get($scrutin->procesVerbal()->sole()->fichier);
+        }
+
+        if ($type === Export::RESULTATS) {
+            $scrutin->load(['phase.edition', 'poleElectoral', 'procesVerbal']);
+
+            return Pdf::loadView('exports.etat-resultats', [
+                'scrutin' => $scrutin,
+                'etat' => $this->etatDesResultats->handle($scrutin),
+                'editeLe' => $edition,
+                'editePar' => $editePar,
+            ])->setPaper('a4')->setOption('isFontSubsettingEnabled', true)->output();
+        }
+
         ['entete' => $entete, 'lignes' => $lignes] = $type === Export::LISTES ? $this->lignesExport->listeElectorale($scrutin) : $this->lignesExport->candidates($scrutin);
         $verification = $this->lien->export($type === Export::LISTES ? 'liste' : 'candidates', $scrutin, $this->lignesExport->empreinte($lignes), count($lignes), $edition);
 

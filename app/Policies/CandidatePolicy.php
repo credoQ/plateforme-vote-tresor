@@ -8,17 +8,14 @@ use App\Models\Inscription;
 use App\Models\User;
 
 /**
- * Désactivation, réactivation et photo d'une candidate (R32, R34) : par elle-même, par le comité, par
- * l'administrateur, ou par le point focal de la structure où elle est inscrite (R4).
+ * Désactivation et réactivation d'une candidate (R32, R34) : par le comité, par l'administrateur, ou par le point
+ * focal de la structure où elle est inscrite (R4), à sa demande. La candidate ne retire pas elle-même sa candidature
+ * depuis son espace ; elle y gère seulement sa photo.
  */
 class CandidatePolicy
 {
     public function desactiver(User $user, Candidate $candidate): bool
     {
-        if ($user->agent_id !== null && $user->agent_id === $candidate->agent_id) {
-            return true;
-        }
-
         if ($user->aLeRole(CodeRole::Comite, CodeRole::Administrateur)) {
             return true;
         }
@@ -41,10 +38,15 @@ class CandidatePolicy
     }
 
     /**
-     * Ajout, remplacement ou retrait de la photo du bulletin : les mêmes personnes que pour la désactivation.
+     * Ajout, remplacement ou retrait de la photo du bulletin : la candidate elle-même, ou les personnes qui peuvent
+     * la désactiver.
      */
     public function changerPhoto(User $user, Candidate $candidate): bool
     {
+        if ($user->agent_id !== null && $user->agent_id === $candidate->agent_id) {
+            return true;
+        }
+
         return $this->desactiver($user, $candidate);
     }
 }

@@ -2,8 +2,6 @@
 
 namespace App\Livewire\Electeur;
 
-use App\Actions\Scrutins\DesactiverCandidate;
-use App\Actions\Scrutins\ReactiverCandidate;
 use App\Enums\Editions\StatutEdition;
 use App\Enums\Editions\StatutPhase;
 use App\Enums\Scrutins\StatutScrutin;
@@ -15,17 +13,16 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
  * Accueil de l'espace électeur : son scrutin de la phase ouverte, ses candidatures, sa qualification et les
- * résultats publiés. L'état du scrutin se rafraîchit seul pendant une phase ouverte ; le retrait et la
- * réactivation d'une candidature (R32 à R34) se font sans recharger la page. Aucun choix de vote n'y transite.
+ * résultats publiés. L'état du scrutin se rafraîchit seul pendant une phase ouverte. La candidate y gère sa photo ;
+ * le retrait de sa candidature passe par le point focal, le comité ou l'administrateur (R32). Aucun choix de vote
+ * n'y transite.
  */
 class Accueil extends Component
 {
@@ -37,22 +34,6 @@ class Accueil extends Component
         abort_unless(Auth::check(), 403);
     }
 
-    public function desister(int $candidateId, ?string $motif = null): void
-    {
-        $candidate = Candidate::findOrFail($candidateId);
-        Gate::authorize('desactiver', $candidate);
-        $motif = trim((string) $motif);
-
-        if (mb_strlen($motif) > 500) {
-            $this->dispatch('notifier', message: 'Le motif ne dépasse pas 500 caractères.', ton: 'erreur');
-
-            return;
-        }
-
-        $this->executer(fn () => app(DesactiverCandidate::class)->handle($candidate, $this->utilisateur(), $motif !== '' ? $motif : null),
-            'Votre candidature est retirée. Vous restez électrice.');
-    }
-
     /**
      * Photo ajoutée, remplacée ou retirée dans la fenêtre Scrutins\PhotoCandidate : les candidatures sont relues.
      */
@@ -60,14 +41,6 @@ class Accueil extends Component
     public function photoModifiee(): void
     {
         unset($this->candidatures);
-    }
-
-    public function reactiver(int $candidateId): void
-    {
-        $candidate = Candidate::findOrFail($candidateId);
-        Gate::authorize('reactiver', $candidate);
-
-        $this->executer(fn () => app(ReactiverCandidate::class)->handle($candidate), 'Votre candidature est réactivée.');
     }
 
     #[Computed]
@@ -83,7 +56,7 @@ class Accueil extends Component
     }
 
     /**
-     * Candidatures de l'agent qui acceptent encore un désistement ou une réactivation (R32 à R34).
+     * Candidatures de l'agent dont le scrutin n'est pas encore ouvert : photo du bulletin et état de la candidature.
      *
      * @return Collection<int, Candidate>
      */
@@ -146,23 +119,6 @@ class Accueil extends Component
     {
         /** @var User */
         return Auth::user();
-    }
-
-    /**
-     * Exécute une action sur une candidature, puis annonce le résultat (ou le refus) par un message passager.
-     */
-    private function executer(callable $action, string $succes): void
-    {
-        try {
-            $action();
-        } catch (ValidationException $exception) {
-            $this->dispatch('notifier', message: collect($exception->errors())->flatten()->first(), ton: 'erreur');
-
-            return;
-        }
-
-        unset($this->candidatures);
-        $this->dispatch('notifier', message: $succes, ton: 'succes');
     }
 
     /**

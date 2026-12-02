@@ -43,6 +43,8 @@ class EditionController extends Controller
     {
         $edition->load(['phases' => fn ($q) => $q->withCount([
             'scrutins',
+            'scrutins as scrutins_depouilles_count' => fn ($s) => $s->whereHas('procesVerbal'),
+            'scrutins as scrutins_publies_count' => fn ($s) => $s->where('statut', StatutScrutin::ResultatsPublies->value),
             'scrutins as scrutins_termines_count' => fn ($s) => $s->whereIn('statut', [StatutScrutin::ResultatsPublies->value, StatutScrutin::Annule->value]),
             'scrutins as scrutins_a_valider_count' => fn ($s) => $s->whereIn('statut', [StatutScrutin::Clos->value, StatutScrutin::ResultatsValides->value]),
             'scrutins as scrutins_en_preparation_count' => fn ($s) => $s->where('statut', StatutScrutin::EnPreparation->value),

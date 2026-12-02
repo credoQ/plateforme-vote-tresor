@@ -108,6 +108,27 @@ class ArchiverDocumentsDePhase
     }
 
     /**
+     * Nombre de scrutins couverts par chaque archive, pour ne proposer que celles qui ont du contenu : les scrutins
+     * générés pour les listes et les candidates, les procès-verbaux générés, les scrutins publiés.
+     *
+     * @return array<string, int>
+     */
+    public function disponibles(Phase $phase): array
+    {
+        $scrutins = $phase->scrutins()->count();
+
+        return [
+            Export::LISTES => $scrutins,
+            Export::CANDIDATES => $scrutins,
+            Export::PROCES_VERBAUX => $phase->scrutins()
+                ->whereIn('statut', [StatutScrutin::ResultatsValides->value, StatutScrutin::ResultatsPublies->value])
+                ->whereHas('procesVerbal', fn ($pv) => $pv->whereNotNull('fichier'))
+                ->count(),
+            Export::RESULTATS => $phase->scrutins()->where('statut', StatutScrutin::ResultatsPublies->value)->count(),
+        ];
+    }
+
+    /**
      * Dernière archive de ce type de l'auteur pour la phase, à suivre sur l'écran qui l'a lancée.
      */
     public function derniere(int $auteur, Phase $phase, string $type): ?Export

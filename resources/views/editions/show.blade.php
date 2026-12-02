@@ -51,9 +51,11 @@
                 <span class="badge {{ $etatsDesPhases[$phase->id]['badge'] }}">{{ $etatsDesPhases[$phase->id]['libelle'] }}</span>
                 @if ($phase->scrutins_count > 0)
                     <div class="carte__entete-fin">
-                        <a wire:navigate href="{{ route('phases.resultats', $phase) }}" class="btn btn-secondaire btn--sm"><i data-lucide="trophy"></i>Résultats de la phase</a>
+                        @if ($phase->scrutins_depouilles_count > 0)
+                            <a wire:navigate href="{{ route('phases.resultats', $phase) }}" class="btn btn-secondaire btn--sm"><i data-lucide="trophy"></i>Résultats de la phase</a>
+                        @endif
                         <a href="{{ route('exports.point-phase', $phase) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-chart-column"></i>Point sur la phase</a>
-                        @if ($phaseAUneSuite)
+                        @if ($phaseAUneSuite && $phase->scrutins_publies_count > 0)
                             <a href="{{ route('exports.qualifiees', $phase) }}" class="btn btn-secondaire btn--sm"><i data-lucide="award"></i>Lauréates qualifiées</a>
                         @endif
                     </div>

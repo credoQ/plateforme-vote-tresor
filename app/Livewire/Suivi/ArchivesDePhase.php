@@ -47,6 +47,19 @@ class ArchivesDePhase extends Component
         return collect(ArchiverDocumentsDePhase::TYPES)->map(fn (string $libelle, string $type): ?Export => $archiver->derniere((int) Auth::id(), $this->phase, $type))->all();
     }
 
+    /**
+     * Archives qui ont du contenu pour la phase : seules leurs boutons s'affichent.
+     *
+     * @return array<string, string>
+     */
+    #[Computed]
+    public function proposees(): array
+    {
+        $disponibles = app(ArchiverDocumentsDePhase::class)->disponibles($this->phase);
+
+        return array_filter(ArchiverDocumentsDePhase::TYPES, fn (string $type): bool => $disponibles[$type] > 0, ARRAY_FILTER_USE_KEY);
+    }
+
     #[Computed]
     public function enCours(): bool
     {
@@ -59,7 +72,7 @@ class ArchivesDePhase extends Component
         abort_unless(isset(ArchiverDocumentsDePhase::TYPES[$type]), 404);
 
         $nombre = $archiver->lancer(Auth::user(), $this->phase, $type);
-        unset($this->archives, $this->enCours);
+        unset($this->archives, $this->enCours, $this->proposees);
 
         if ($nombre === 0) {
             $this->dispatch('erreur', message: ArchiverDocumentsDePhase::VIDE[$type]);

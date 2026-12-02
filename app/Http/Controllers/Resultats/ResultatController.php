@@ -72,7 +72,10 @@ class ResultatController extends Controller
      */
     public function phase(Phase $phase): View
     {
-        return view('resultats.phase', ['phase' => $phase->load('edition'), 'aUneSuite' => ! $phase->estLaDerniere()]);
+        return view('resultats.phase', [
+            'phase' => $phase->load('edition'),
+            'qualifieesDisponibles' => ! $phase->estLaDerniere() && $phase->scrutins()->where('statut', StatutScrutin::ResultatsPublies->value)->exists(),
+        ]);
     }
 
     public function publier(Scrutin $scrutin, PublierResultats $publier): RedirectResponse

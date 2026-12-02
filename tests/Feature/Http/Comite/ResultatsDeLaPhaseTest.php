@@ -155,13 +155,16 @@ class ResultatsDeLaPhaseTest extends TestCase
     public function test_r54_archive_les_proces_verbaux_et_les_resultats_definitifs(): void
     {
         $this->actingAs($this->comite);
-        Livewire::test(ArchivesDePhase::class, ['phase' => $this->phase])->call('preparer', Export::PROCES_VERBAUX)->assertDispatched('erreur');
+        Livewire::test(ArchivesDePhase::class, ['phase' => $this->phase])
+            ->assertSee('Listes électorales')->assertDontSee('Procès-verbaux')->assertDontSee('Résultats définitifs')
+            ->call('preparer', Export::PROCES_VERBAUX)->assertDispatched('erreur');
 
         $lot = app(TraiterResultatsEnLot::class);
         $lot->valider($this->phase, [$this->departement->id, $this->structure->id], $this->comite);
         $lot->publier($this->phase, [$this->departement->id]);
 
-        Livewire::test(ArchivesDePhase::class, ['phase' => $this->phase])->call('preparer', Export::PROCES_VERBAUX)->assertSee('archive prête, 2 document(s)');
+        Livewire::test(ArchivesDePhase::class, ['phase' => $this->phase])->assertSee('Procès-verbaux')->assertSee('Résultats définitifs')
+            ->call('preparer', Export::PROCES_VERBAUX)->assertSee('archive prête, 2 document(s)');
         $pv = Export::where('type', Export::PROCES_VERBAUX)->sole();
         $this->assertCount(2, $this->contenuDuZip($this->get(route('exports.telecharger', $pv))->assertOk()->assertDownload('proces-verbaux-phase-1-primaires-2026.zip')));
 
@@ -183,9 +186,12 @@ class ResultatsDeLaPhaseTest extends TestCase
             $donnees = $vue->getData();
         });
         $this->actingAs($this->comite);
+        $this->get(route('phases.resultats', $this->phase))->assertOk()->assertDontSee('Lauréates qualifiées');
         $lot = app(TraiterResultatsEnLot::class);
         $lot->valider($this->phase, [$this->departement->id, $this->structure->id], $this->comite);
         $lot->publier($this->phase, [$this->departement->id]);
+        $this->get(route('phases.resultats', $this->phase))->assertSee('Lauréates qualifiées');
+        $this->get(route('editions.show', [$this->phase->edition, 'phase' => 1]))->assertSee('Lauréates qualifiées')->assertSee('Résultats de la phase');
 
         $this->get(route('exports.qualifiees', $this->phase))->assertOk()->assertDownload('qualifiees-2026-phase-1.pdf');
         $this->assertTrue($donnees['etat']['provisoire']);

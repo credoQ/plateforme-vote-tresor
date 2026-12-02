@@ -14,7 +14,7 @@ use Livewire\Component;
 
 /**
  * Archives ZIP d'une phase (module 08) : listes électorales de tous les scrutins, avec les zones de vote sans scrutin,
- * et listes des candidates, un PDF par scrutin. Préparées en file d'attente, elles rejoignent « Mes exports ».
+ * listes des candidates, procès-verbaux et résultats définitifs, un PDF par scrutin. Préparées en file d'attente, elles rejoignent « Mes exports ».
  * Comité, administrateur et observateur : l'archive couvre toute la DGTCP.
  */
 class ArchivesDePhase extends Component
@@ -62,7 +62,7 @@ class ArchivesDePhase extends Component
         unset($this->archives, $this->enCours);
 
         if ($nombre === 0) {
-            $this->dispatch('erreur', message: 'Les scrutins de la phase ne sont pas encore générés.');
+            $this->dispatch('erreur', message: ArchiverDocumentsDePhase::VIDE[$type]);
 
             return;
         }

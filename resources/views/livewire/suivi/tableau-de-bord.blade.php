@@ -31,6 +31,9 @@
             @if ($edition)
                 @can('observer')
                     <a href="{{ route('exports.point-edition', $edition) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-chart-column"></i>Point sur l’édition</a>
+                    @if ($phaseAffichee)
+                        <a href="{{ route('exports.point-phase', $phaseAffichee) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-chart-column"></i>Point sur la phase</a>
+                    @endif
                 @endcan
             @endif
         </div>

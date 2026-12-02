@@ -12,6 +12,7 @@ use App\Enums\Acces\CodeRole;
 use App\Enums\Editions\StatutPhase;
 use App\Livewire\Scrutins\ContenuDuScrutin;
 use App\Models\Agent;
+use App\Models\Candidate;
 use App\Models\Edition;
 use App\Models\Phase;
 use App\Models\Scrutin;
@@ -207,6 +208,48 @@ class EmargementEtPointTest extends TestCase
 
         $pointFocal = User::factory()->pointFocalDe(Structure::where('code', 'TD-ATL')->firstOrFail())->create();
         $this->actingAs($pointFocal)->get(route('exports.point-edition', $edition))->assertForbidden();
+    }
+
+    /**
+     * R50 : le point sur la phase signale, une fois le vote terminé, les scrutins à départager (candidates ex æquo et
+     * leurs voix) et ceux qui n'ont eu aucun votant ; il est réservé aux profils qui suivent toute la DGTCP.
+     */
+    public function test_r50_le_point_sur_la_phase_signale_les_ex_aequo_et_les_scrutins_sans_votant(): void
+    {
+        $donnees = [];
+        View::composer('exports.point-phase', function ($vue) use (&$donnees): void {
+            $donnees = $vue->getData();
+        });
+        $phase = $this->scrutin->phase;
+        $sansVotant = Scrutin::where('code', 'STR-DIA')->firstOrFail();
+        $rivale = Candidate::factory()->create(['scrutin_id' => $sansVotant->id]);
+        $sansVotant->update(['date_heure_ouverture' => now()->subMinute(), 'date_heure_fermeture' => now()->addHours(3)]);
+        app(OuvrirScrutin::class)->handle($sansVotant->fresh());
+        $comite = User::factory()->avecRoles(CodeRole::Comite)->create();
+
+        $reponse = $this->actingAs($comite)->get(route('exports.point-phase', $phase));
+        $reponse->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertDownload('point-2026-phase-1.pdf');
+        $this->assertFalse($donnees['point']['attention']['visible'], 'Rien à signaler pendant le vote.');
+
+        $this->travelTo(Carbon::parse('2026-11-18 13:00:00'));
+        foreach ([$this->scrutin, $sansVotant] as $scrutin) {
+            app(FermerScrutin::class)->handle($scrutin->fresh());
+            app(DepouillerScrutin::class)->handle($scrutin->fresh());
+        }
+
+        $this->actingAs($comite)->get(route('exports.point-phase', $phase))->assertOk();
+        $attention = $donnees['point']['attention'];
+        $this->assertTrue($attention['visible']);
+        $this->assertSame(['STR-DIA'], array_column($attention['sansVotant'], 'code'));
+        $this->assertCount(1, $attention['egalites']);
+        $this->assertSame('STR-DIA', $attention['egalites'][0]['code']);
+        $this->assertSame(0, $attention['egalites'][0]['voix']);
+        $this->assertContains($rivale->agent->nomComplet(), $attention['egalites'][0]['candidates']);
+        $this->assertCount(2, $attention['egalites'][0]['candidates']);
+        $this->assertSame(['DEP-ATL', 'STR-DIA'], array_column($donnees['point']['scrutins'], 'code'), 'Classés par taux décroissant.');
+
+        $pointFocal = User::factory()->pointFocalDe(Structure::where('code', 'DIA')->firstOrFail())->create();
+        $this->actingAs($pointFocal)->get(route('exports.point-phase', $phase))->assertForbidden();
     }
 
     /**

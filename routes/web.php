@@ -81,6 +81,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/scrutins/{scrutin}/etat-resultats', [ExportController::class, 'etatResultats'])->name('exports.etat-resultats');
     Route::middleware('can:observer')->group(function () {
         Route::view('/mes-exports', 'suivi.mes-exports')->name('exports.index');
+        Route::get('/editions/{edition}/point', [ExportController::class, 'pointEdition'])->name('exports.point-edition');
         Route::get('/mes-exports/{export}/telecharger', [ExportController::class, 'telecharger'])->name('exports.telecharger');
     });
 

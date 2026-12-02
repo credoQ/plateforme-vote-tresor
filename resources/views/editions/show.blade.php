@@ -13,6 +13,7 @@
                 <button type="button" class="btn btn-primaire" data-ouvrir="modale-lancer"><i data-lucide="rocket"></i>Lancer l’édition</button>
             @else
                 <a wire:navigate href="{{ route('tableau-de-bord') }}" class="btn btn-secondaire"><i data-lucide="chart-line"></i>Tableau de bord</a>
+                <a href="{{ route('exports.point-edition', $edition) }}" class="btn btn-secondaire"><i data-lucide="file-chart-column"></i>Point sur l’édition</a>
             @endif
         </div>
     </div>

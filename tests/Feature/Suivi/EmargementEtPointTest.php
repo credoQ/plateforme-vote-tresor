@@ -174,6 +174,42 @@ class EmargementEtPointTest extends TestCase
     }
 
     /**
+     * R46, R54 : le point sur l'édition donne la participation de chaque phase et de chaque scrutin ; les lauréates
+     * n'apparaissent qu'après le dépouillement, provisoires jusqu'à la publication. Le point focal n'y a pas accès.
+     */
+    public function test_r46_le_point_sur_l_edition_resume_chaque_phase_et_chaque_scrutin(): void
+    {
+        $donnees = [];
+        View::composer('exports.point-edition', function ($vue) use (&$donnees): void {
+            $donnees = $vue->getData();
+        });
+        $edition = $this->scrutin->phase->edition;
+        $comite = User::factory()->avecRoles(CodeRole::Comite)->create();
+
+        $reponse = $this->actingAs($comite)->get(route('exports.point-edition', $edition));
+        $reponse->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertDownload('point-edition-2026.pdf');
+        $this->assertStringStartsWith('%PDF', $reponse->getContent());
+        $this->assertSame(['inscrits' => 3, 'votants' => 1, 'taux' => 33.3], $donnees['point']['global']);
+        $primaires = $donnees['point']['phases'][0];
+        $this->assertSame([3, 1], [$primaires['inscrits'], $primaires['votants']]);
+        $ligne = collect($primaires['scrutins'])->firstWhere('code', 'DEP-ATL');
+        $this->assertSame([2, 1, 50.0], [$ligne['inscrits'], $ligne['votants'], $ligne['taux']]);
+        $this->assertSame([], $ligne['laureates'], 'Aucune lauréate pendant le vote.');
+
+        $this->travelTo(Carbon::parse('2026-11-18 13:00:00'));
+        app(FermerScrutin::class)->handle($this->scrutin);
+        app(DepouillerScrutin::class)->handle($this->scrutin->fresh());
+
+        $this->actingAs(User::factory()->avecRoles(CodeRole::Observateur)->create())->get(route('exports.point-edition', $edition))->assertOk();
+        $ligne = collect($donnees['point']['phases'][0]['scrutins'])->firstWhere('code', 'DEP-ATL');
+        $this->assertSame([$this->votante->nomComplet()], $ligne['laureates']);
+        $this->assertTrue($ligne['provisoire']);
+
+        $pointFocal = User::factory()->pointFocalDe(Structure::where('code', 'TD-ATL')->firstOrFail())->create();
+        $this->actingAs($pointFocal)->get(route('exports.point-edition', $edition))->assertForbidden();
+    }
+
+    /**
      * R51, R54 : dès le dépouillement, le comité imprime l'état des résultats, provisoire tant qu'ils ne sont pas
      * validés ; le point focal ne le voit qu'après la publication.
      */

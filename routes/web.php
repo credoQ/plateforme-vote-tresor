@@ -83,6 +83,7 @@ Route::middleware('auth')->group(function () {
         Route::view('/mes-exports', 'suivi.mes-exports')->name('exports.index');
         Route::get('/editions/{edition}/point', [ExportController::class, 'pointEdition'])->name('exports.point-edition');
         Route::get('/phases/{phase}/point', [ExportController::class, 'pointPhase'])->name('exports.point-phase');
+        Route::get('/phases/{phase}/qualifiees', [ExportController::class, 'qualifiees'])->name('exports.qualifiees');
         Route::get('/mes-exports/{export}/telecharger', [ExportController::class, 'telecharger'])->name('exports.telecharger');
     });
 

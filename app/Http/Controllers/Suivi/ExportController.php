@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Suivi;
 use App\Actions\Documents\LienVerification;
 use App\Actions\Documents\LignesExport;
 use App\Actions\Documents\TableauPdf;
+use App\Actions\Resultats\EtablirQualifiees;
 use App\Actions\Resultats\EtatDesResultats;
 use App\Actions\Suivi\FaireLePointDeLaPhase;
 use App\Actions\Suivi\FaireLePointDeLEdition;
@@ -149,6 +150,30 @@ class ExportController extends Controller
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.Str::slug("point-{$phase->edition->annee}-phase-{$phase->numero}").'.pdf"',
+        ]);
+    }
+
+    /**
+     * Lauréates d'une phase qualifiées pour la phase suivante, en PDF, regroupées par pôle ; provisoire tant que des
+     * scrutins de la phase ne sont pas publiés. Seulement pour une phase suivie d'une autre (comité, observateur,
+     * administrateur).
+     */
+    public function qualifiees(Request $request, Phase $phase, EtablirQualifiees $etablir): Response
+    {
+        $suivante = $phase->phaseSuivante();
+        abort_if($suivante === null, 404);
+
+        $pdf = Pdf::loadView('exports.qualifiees', [
+            'phase' => $phase->load('edition'),
+            'suivante' => $suivante,
+            'etat' => $etablir->handle($phase),
+            'editeLe' => now(),
+            'editePar' => $request->user()->name,
+        ])->setPaper('a4')->setOption('isFontSubsettingEnabled', true)->output();
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug("qualifiees-{$phase->edition->annee}-phase-{$phase->numero}").'.pdf"',
         ]);
     }
 

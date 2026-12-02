@@ -58,6 +58,7 @@ class EditionController extends Controller
         return view('editions.show', [
             'edition' => $edition,
             'phase' => $phase,
+            'phaseAUneSuite' => $phase !== null && ! $edition->phases->last()->is($phase),
             'etatsDesPhases' => $edition->phases->mapWithKeys(fn (Phase $etape): array => [$etape->id => $this->etatDeLaPhase($etape)])->all(),
             'taches' => $phase === null ? [] : $this->tachesDeLaPhase($edition, $phase),
             'bornesPlanification' => $phase === null ? null : $this->bornesPlanification($edition, $phase),

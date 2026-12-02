@@ -49,6 +49,9 @@
                 <span class="organisation-phase__numero">{{ $phase->numero }}</span>
                 <h2>{{ $phase->libelle }}</h2>
                 <span class="badge {{ $etatsDesPhases[$phase->id]['badge'] }}">{{ $etatsDesPhases[$phase->id]['libelle'] }}</span>
+                @if ($phase->scrutins_count > 0)
+                    <div class="carte__entete-fin"><a href="{{ route('exports.point-phase', $phase) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-chart-column"></i>Point sur la phase</a></div>
+                @endif
             </div>
 
             @if ($errors->has('listes'))

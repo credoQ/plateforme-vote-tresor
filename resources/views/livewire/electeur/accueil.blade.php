@@ -53,17 +53,36 @@
 
     <div class="portail__deux">
         <section class="carte">
-            <div class="carte__entete"><h2>Résultats publiés</h2></div>
-            @if ($resultatsPublies->isEmpty())
+            <div class="carte__entete">
+                <h2>Résultats publiés</h2>
+                @if ($resultats['phases'] !== [])
+                    <a wire:navigate href="{{ route('palmares') }}" class="lien">Voir tous les résultats<i data-lucide="arrow-right"></i></a>
+                @endif
+            </div>
+            @if ($resultats['phases'] === [])
                 <div class="etat-vide"><i data-lucide="trophy"></i><p>Aucun résultat publié pour l’instant.</p></div>
             @else
-                <div class="carte__corps liste-resultats">
-                    @foreach ($resultatsPublies as $resultat)
-                        <a href="{{ route('exports.resultats', [$resultat, 'format' => 'pdf']) }}" wire:key="resultat-{{ $resultat->id }}">
-                            <span>{{ $resultat->libelle }}<small>{{ $resultat->phase->libelle }}@if ($resultat->procesVerbal?->date_publication) · publié le {{ $resultat->procesVerbal->date_publication->timezone('Africa/Porto-Novo')->format('d/m/Y') }}@endif</small></span>
-                            <span class="lien"><i data-lucide="file-down"></i>PDF</span>
-                        </a>
-                    @endforeach
+                <div class="carte__corps">
+                    @if ($resultats['miens']->isNotEmpty())
+                        <div class="surtitre">Votre zone de vote</div>
+                        <div class="liste-resultats espace-bloc">
+                            @foreach ($resultats['miens'] as $resultat)
+                                <a href="{{ route('exports.resultats', [$resultat, 'format' => 'pdf']) }}" wire:key="mon-resultat-{{ $resultat->id }}">
+                                    <span>{{ $resultat->libelle }}<small>{{ $resultat->phase->libelle }}@if ($resultat->procesVerbal?->date_publication) · publié le {{ $resultat->procesVerbal->date_publication->timezone('Africa/Porto-Novo')->format('d/m/Y') }}@endif</small></span>
+                                    <span class="lien"><i data-lucide="file-down"></i>PDF</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                    <div class="surtitre">Par phase</div>
+                    <div class="liste-resultats">
+                        @foreach ($resultats['phases'] as $phaseDesResultats)
+                            <a wire:navigate href="{{ route('palmares', ['phase' => $phaseDesResultats['numero']]) }}" wire:key="resultats-phase-{{ $phaseDesResultats['numero'] }}">
+                                <span>{{ $phaseDesResultats['libelle'] }}<small>{{ $phaseDesResultats['publies'] }} résultat(s) publié(s) sur {{ $phaseDesResultats['total'] }} scrutin(s)</small></span>
+                                <span class="lien">Voir<i data-lucide="arrow-right"></i></span>
+                            </a>
+                        @endforeach
+                    </div>
                 </div>
             @endif
         </section>

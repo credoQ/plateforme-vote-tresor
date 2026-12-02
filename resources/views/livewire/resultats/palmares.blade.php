@@ -14,7 +14,7 @@
         <div class="carte espace-bloc">
             <div class="barre-filtres">
                 <x-filtre libelle="Recherche" pour="filtre-recherche" large>
-                    <div class="champ-icone"><i data-lucide="search"></i><input id="filtre-recherche" type="search" class="champ" wire:model.live.debounce.400ms="recherche" placeholder="Lauréate, matricule ou scrutin"></div>
+                    <div class="champ-icone"><i data-lucide="search"></i><input id="filtre-recherche" type="search" class="champ" wire:model.live.debounce.400ms="recherche" placeholder="Zone de vote, lauréate ou matricule"></div>
                 </x-filtre>
                 <x-filtre libelle="Édition" pour="filtre-annee">
                     <x-select-recherche compact wire:ignore>
@@ -35,7 +35,7 @@
                         </select>
                     </x-select-recherche>
                 </x-filtre>
-                <x-fin-filtres :total="$totalLaureates" libelle="lauréate(s)" :actifs="$filtresActifs" :reinitialiser="route('palmares', ['annee' => $edition->annee])" />
+                <x-fin-filtres :total="$totalScrutins" libelle="résultat(s)" :actifs="$filtresActifs" :reinitialiser="route('palmares', ['annee' => $edition->annee])" />
             </div>
         </div>
 
@@ -52,28 +52,38 @@
                 </div>
             @endif
 
-            @foreach ($palmares['phases'] as $phaseDuPalmares)
+            @forelse ($palmares['phases'] as $phaseDuPalmares)
                 <section class="carte espace-bloc" wire:key="phase-{{ $edition->annee }}-{{ $phaseDuPalmares['numero'] }}">
-                    <div class="carte__entete"><h2>{{ $phaseDuPalmares['phase'] }}</h2></div>
+                    <div class="carte__entete"><h2>{{ $phaseDuPalmares['phase'] }}</h2><span class="carte__entete-fin aide">{{ $phaseDuPalmares['scrutins']->count() }} résultat(s) publié(s)</span></div>
                     <div class="tableau-defilant">
                         <table class="tableau tableau--fiches">
-                            <thead><tr><th>Scrutin</th><th>Lauréate</th><th>Matricule</th><th class="nombre">Voix</th></tr></thead>
+                            <thead><tr><th>Zone de vote</th><th>Lauréate(s)</th><th>Matricule</th><th class="nombre">Voix</th><th class="actions">Documents</th></tr></thead>
                             <tbody>
-                                @forelse ($phaseDuPalmares['laureates'] as $laureate)
-                                    <tr>
-                                        <td>{{ $laureate['scrutin'] }}</td>
-                                        <td><span class="badge badge--accent">Lauréate</span> {{ $laureate['agent'] }}</td>
-                                        <td>{{ $laureate['matricule'] }}</td>
-                                        <td class="nombre">{{ $laureate['voix'] }}</td>
+                                @foreach ($phaseDuPalmares['scrutins'] as $resultat)
+                                    <tr wire:key="resultat-{{ $resultat['id'] }}">
+                                        <td><strong>{{ $resultat['libelle'] }}</strong> <span class="aide">· {{ $resultat['code'] }}</span></td>
+                                        @if ($resultat['laureates']->isEmpty())
+                                            <td colspan="3"><span class="aide">Aucune lauréate (aucune voix)</span></td>
+                                        @else
+                                            <td>@foreach ($resultat['laureates'] as $laureate)<div><span class="badge badge--accent">Lauréate</span> {{ $laureate['agent'] }}</div>@endforeach</td>
+                                            <td>@foreach ($resultat['laureates'] as $laureate)<div>{{ $laureate['matricule'] }}</div>@endforeach</td>
+                                            <td class="nombre">@foreach ($resultat['laureates'] as $laureate)<div>{{ $laureate['voix'] }}</div>@endforeach</td>
+                                        @endif
+                                        <td class="actions">
+                                            <a href="{{ route('exports.resultats', [$resultat['cle'], 'format' => 'pdf']) }}" class="btn btn-discret btn--icone" title="Résultats (PDF)" aria-label="Résultats de {{ $resultat['libelle'] }} (PDF)"><i data-lucide="file-down"></i></a>
+                                            @if ($resultat['procesVerbal'])
+                                                <a href="{{ route('resultats.proces-verbal', $resultat['cle']) }}" target="_blank" rel="noopener" class="btn btn-discret btn--icone" title="Procès-verbal" aria-label="Procès-verbal de {{ $resultat['libelle'] }}"><i data-lucide="file-text"></i></a>
+                                            @endif
+                                        </td>
                                     </tr>
-                                @empty
-                                    <tr><td colspan="4"><div class="etat-vide"><p>{{ $recherche !== '' ? 'Aucune lauréate ne correspond à la recherche.' : 'Aucun résultat publié pour cette phase.' }}</p></div></td></tr>
-                                @endforelse
+                                @endforeach
                             </tbody>
                         </table>
                     </div>
                 </section>
-            @endforeach
+            @empty
+                <div class="carte"><div class="carte__corps"><div class="etat-vide"><i data-lucide="trophy"></i><p>{{ $filtresActifs ? 'Aucun résultat ne correspond aux filtres.' : 'Aucun résultat publié pour l’instant.' }}</p></div></div></div>
+            @endforelse
         </div>
     @endif
 </div>

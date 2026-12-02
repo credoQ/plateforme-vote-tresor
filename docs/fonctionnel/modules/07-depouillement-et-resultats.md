@@ -28,6 +28,7 @@ Ce module calcule les résultats à la clôture du scrutin et organise la qualif
 - [x] Dépouillement automatique à la fermeture (R47), par la commande de bascule lancée chaque minute ; relance possible depuis la fiche du scrutin. Procès-verbal généré avant les annonces par e-mail (file `default` avant `mails`)
 - [x] Écrans : fermeture manuelle si l'heure est passée, dépouillement, résultats provisoires réservés au comité et à l'observateur, départage des ex-æquo, prolongation, validation, publication, procès-verbal, palmarès pour tous
 - [x] Écran « Résultats de la phase » (comité) : scrutins dépouillés filtrés « à valider » ou « à publier », validation et publication groupées des scrutins cochés (`TraiterResultatsEnLot`), chacun par l'action habituelle, un refus n'empêchant pas les autres (R51)
+- [x] État PDF des lauréates qualifiées pour la phase suivante (`EtablirQualifiees`), regroupées par pôle, avec les ex æquo, les scrutins sans lauréate et ceux aux résultats non publiés ; provisoire tant que toute la phase n'est pas publiée ; seulement pour une phase suivie d'une autre (R48, R49, R52)
 - [x] Journalisation de la validation et de la publication (R56, module 08)
 - [x] Notification des lauréates à la publication : qualification pour la phase suivante (R35, R52), proclamation des femmes modèles du Trésor à la dernière phase (R53) ; e-mail (file « mails ») et bandeau sur l'accueil
 

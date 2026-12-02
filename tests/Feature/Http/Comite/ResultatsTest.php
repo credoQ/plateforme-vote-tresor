@@ -7,6 +7,7 @@ use App\Actions\Scrutins\GenererScrutins;
 use App\Actions\Scrutins\OuvrirScrutin;
 use App\Actions\Vote\DeposerBulletin;
 use App\Enums\Acces\CodeRole;
+use App\Enums\Editions\Decoupage;
 use App\Enums\Editions\StatutPhase;
 use App\Enums\Scrutins\StatutScrutin;
 use App\Jobs\Resultats\GenererFichierProcesVerbal;
@@ -100,6 +101,7 @@ class ResultatsTest extends TestCase
      */
     public function test_r49_departage_une_egalite_depuis_l_ecran(): void
     {
+        $this->scrutin->college->update(['decoupage' => Decoupage::Ensemble]);
         $this->voter([0, 1]);
         $this->travelTo(Carbon::parse('2026-11-18 11:00:00'));
         $this->actingAs($this->comite)->post(route('scrutins.fermer', $this->scrutin));

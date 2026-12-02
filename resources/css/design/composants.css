@@ -202,6 +202,8 @@
   .documents-phase__entete h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
   .documents-phase__actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
   .documents-phase .aide { margin-top: 0; }
+  /* archives seules dans leur carte (écran « Résultats de la phase ») : pas de filet au-dessus */
+  .carte > .documents-phase:first-child { border-top: 0; }
   .onglet .compteur--attente { background: var(--tr-attente-50); color: var(--tr-attente-700); }
   @media (max-width: 900px) {
     .frise-phases ol { flex-direction: column; gap: 14px; }

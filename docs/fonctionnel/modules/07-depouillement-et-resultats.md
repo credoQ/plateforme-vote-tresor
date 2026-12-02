@@ -18,7 +18,7 @@ Ce module calcule les résultats à la clôture du scrutin et organise la qualif
 
 - [x] Migration `proces_verbaux` (un par scrutin, trigger qui interdit toute modification ou suppression après publication, R55) et pourcentage des candidates
 - [x] Action `DepouillerScrutin` : contrôle de la chaîne des bulletins (R44) et de sa cohérence avec l'émargement, voix, pourcentage des exprimés, rang partagé en cas d'égalité, lauréates selon le nombre de qualifiées de la phase, quorum (R47, R48, R50, R52)
-- [x] Égalité à la limite des places qualificatives signalée et action `TrancherEgalite` : décision motivée du comité, portée au procès-verbal ; la modalité de départage reste à préciser (R49)
+- [x] Égalité à la limite des places qualificatives signalée et action `TrancherEgalite` : décision motivée du comité, portée au procès-verbal ; dans une phase en un scrutin par département ou par structure suivie d'une autre phase, toutes les ex-æquo sont lauréates et qualifiées, sans départage (R49)
 - [x] Action `ProlongerScrutin` quand le quorum n'est pas atteint (R50)
 - [x] Action `ValiderResultats` : numéro du procès-verbal (`PV-2026-P1-001`) et job `GenererFichierProcesVerbal` (PDF) (R51)
 - [x] Action `PublierResultats` : après génération du procès-verbal ; les lauréates publiées sont reprises en phase suivante (R52, R54)
@@ -56,7 +56,7 @@ Règles R47 à R55, extraites de [regles-de-gestion.md](../regles-de-gestion.md)
 
 - **R47** · À la clôture, le système calcule pour chaque candidate le nombre de voix, le pourcentage des suffrages exprimés et le rang, ainsi que le nombre d’inscrits, de votants, de bulletins blancs et le taux de participation.
 - **R48** · Sont lauréates du scrutin les candidates ayant obtenu le plus grand nombre de voix, autant que son collège compte d’élues.
-- **R49** · En cas d’égalité de voix à la dernière place d’élue, le comité départage les ex-æquo par une décision motivée, portée au procès-verbal ; la validation des résultats attend ce départage (modalité à confirmer par le métier).
+- **R49** · En cas d’égalité de voix à la dernière place d’élue, le comité départage les ex-æquo par une décision motivée, portée au procès-verbal ; la validation des résultats attend ce départage. Dans une phase organisée en un scrutin par département ou par structure et suivie d’une autre phase, il n’y a pas de départage : toutes les ex-æquo sont lauréates et qualifiées pour la phase suivante.
 - **R50** · Un quorum de participation peut être fixé pour l’édition ; il s’applique à chacun de ses scrutins. S’il n’est pas atteint à la fermeture, le comité peut prolonger le scrutin.
 - **R51** · Les résultats sont validés par le comité d’organisation ; un procès-verbal numéroté est généré pour chaque scrutin puis les résultats sont publiés.
 - **R52** · Après publication, les lauréates d’un scrutin, autant que son collège compte d’élues, sont qualifiées pour la phase suivante.

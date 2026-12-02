@@ -9,6 +9,7 @@ use App\Actions\Scrutins\GenererScrutins;
 use App\Actions\Scrutins\OuvrirScrutin;
 use App\Actions\Vote\DeposerBulletin;
 use App\Enums\Acces\CodeRole;
+use App\Enums\Editions\Decoupage;
 use App\Enums\Editions\StatutPhase;
 use App\Livewire\Scrutins\ContenuDuScrutin;
 use App\Models\Agent;
@@ -222,6 +223,7 @@ class EmargementEtPointTest extends TestCase
             $donnees = $vue->getData();
         });
         $phase = $this->scrutin->phase;
+        $this->scrutin->college->update(['decoupage' => Decoupage::Ensemble]);
         $rivale = Candidate::factory()->create(['scrutin_id' => $this->scrutin->id]);
         app(DeposerBulletin::class)->handle($this->abstentionniste, $this->scrutin, $rivale);
         $sansVotant = Scrutin::where('code', 'STR-DIA')->firstOrFail();

@@ -15,6 +15,7 @@ use App\Actions\Scrutins\GenererScrutins;
 use App\Actions\Scrutins\OuvrirScrutin;
 use App\Actions\Vote\DeposerBulletin;
 use App\Enums\Acces\CodeRole;
+use App\Enums\Editions\Decoupage;
 use App\Enums\Editions\StatutPhase;
 use App\Enums\Scrutins\StatutScrutin;
 use App\Jobs\Resultats\EnvoyerQualifications;
@@ -133,8 +134,12 @@ class DepouillementEtResultatsTest extends TestCase
         $this->assertFalse($this->candidate(2)->est_laureate);
     }
 
+    /**
+     * R49, R52 : dans un collège à un seul scrutin, une égalité à la dernière place d'élue est départagée par le comité.
+     */
     public function test_r52_une_egalite_a_la_derniere_place_d_elue_est_departagee(): void
     {
+        $this->scrutin->college->update(['decoupage' => Decoupage::Ensemble]);
         $this->scrutin->college->update(['nb_elues' => 2]);
         $this->voter([0, 0, 1, 2]);
 
@@ -144,6 +149,34 @@ class DepouillementEtResultatsTest extends TestCase
         $this->assertSame([$this->candidate(0)->id], $this->scrutin->laureates()->pluck('id')->all(), 'La première est élue, la seconde place reste à départager.');
         app(TrancherEgalite::class)->handle($this->scrutin, [$this->candidate(2)], 'Décision du comité du 20 novembre');
         $this->assertEqualsCanonicalizing([$this->candidate(0)->id, $this->candidate(2)->id], $this->scrutin->laureates()->pluck('id')->all());
+    }
+
+    /**
+     * R49 : dans une phase en un scrutin par département ou par structure suivie d'une autre phase, les ex æquo à la
+     * dernière place sont toutes lauréates, sans départage ; les résultats se valident sans attendre.
+     */
+    public function test_r49_les_ex_aequo_d_une_phase_par_circonscription_sont_toutes_qualifiees(): void
+    {
+        $this->voter([0, 0, 1, 1, 2]);
+
+        $pv = $this->depouiller();
+
+        $this->assertFalse($pv->egalite_a_departager);
+        $this->assertEqualsCanonicalizing([$this->candidate(0)->id, $this->candidate(1)->id], $this->scrutin->laureates()->pluck('id')->all());
+        $this->assertFalse($this->candidate(2)->est_laureate);
+        app(ValiderResultats::class)->handle($this->scrutin->fresh());
+    }
+
+    /**
+     * R49 : dans la dernière phase, une égalité reste départagée par le comité, même pour un scrutin par structure.
+     */
+    public function test_r49_dans_la_derniere_phase_les_ex_aequo_sont_departagees(): void
+    {
+        $this->edition->phases()->where('numero', '>', $this->scrutin->phase->numero)->each(fn ($phase) => $phase->delete());
+        $this->voter([0, 0, 1, 1, 2]);
+
+        $this->assertTrue($this->depouiller()->egalite_a_departager);
+        $this->assertSame(0, $this->scrutin->laureates()->count());
     }
 
     /**
@@ -180,10 +213,12 @@ class DepouillementEtResultatsTest extends TestCase
     }
 
     /**
-     * R49 : une égalité en tête bloque la validation jusqu'au départage motivé du comité.
+     * R49 : dans un collège à un seul scrutin, une égalité en tête bloque la validation jusqu'au départage motivé du
+     * comité.
      */
     public function test_r49_une_egalite_en_tete_est_departagee_par_le_comite_avant_validation(): void
     {
+        $this->scrutin->college->update(['decoupage' => Decoupage::Ensemble]);
         $this->voter([0, 0, 1, 1, 2]);
 
         $pv = $this->depouiller();

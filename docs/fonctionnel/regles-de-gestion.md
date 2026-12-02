@@ -97,7 +97,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 
 - **R47** · À la clôture, le système calcule pour chaque candidate le nombre de voix, le pourcentage des suffrages exprimés et le rang, ainsi que le nombre d’inscrits, de votants, de bulletins blancs et le taux de participation.
 - **R48** · Sont lauréates du scrutin les candidates ayant obtenu le plus grand nombre de voix, autant que son collège compte d’élues. Une candidate qui n’a obtenu aucune voix est éliminée, sans départage : un scrutin sans votant, ou aux seuls bulletins blancs, n’a pas de lauréate.
-- **R49** · En cas d’égalité de voix à la dernière place d’élue, le comité départage les ex-æquo par une décision motivée, portée au procès-verbal ; la validation des résultats attend ce départage (modalité à confirmer par le métier).
+- **R49** · En cas d’égalité de voix à la dernière place d’élue, le comité départage les ex-æquo par une décision motivée, portée au procès-verbal ; la validation des résultats attend ce départage. Dans une phase organisée en un scrutin par département ou par structure et suivie d’une autre phase, il n’y a pas de départage : toutes les ex-æquo sont lauréates et qualifiées pour la phase suivante.
 - **R50** · Un quorum de participation peut être fixé pour l’édition ; il s’applique à chacun de ses scrutins. S’il n’est pas atteint à la fermeture, le comité peut prolonger le scrutin.
 - **R51** · Les résultats sont validés par le comité d’organisation ; un procès-verbal numéroté est généré pour chaque scrutin puis les résultats sont publiés.
 - **R52** · Après publication, les lauréates d’un scrutin, autant que son collège compte d’élues, sont qualifiées pour la phase suivante.
@@ -127,6 +127,6 @@ Ces points ont fait l'objet d'une proposition. Ils ne doivent pas être codés e
 ### Questions à éclaircir
 
 - L’Inspection générale des services, la Cellule des réformes et de la démarche qualité et la Cellule de sécurité des systèmes d’information auront-elles chacune leur propre scrutin, ou seront-elles incluses dans le scrutin du Cabinet du Directeur général ? *(Chacune a son propre scrutin.)*
-- Comment départager les ex-æquo en cas d’égalité à la dernière place d’élue : second tour limité aux ex-æquo, ou un autre critère ? *(Le comité retient les lauréates parmi les ex-æquo par une décision motivée, portée au procès-verbal.)*
+- Comment départager les ex-æquo en cas d’égalité à la dernière place d’élue : second tour limité aux ex-æquo, ou un autre critère ? *(Le comité retient les lauréates parmi les ex-æquo par une décision motivée, portée au procès-verbal ; dans une phase en un scrutin par département ou par structure suivie d’une autre phase, toutes les ex-æquo sont qualifiées.)*
 - Quel type de structure attribuer au Cabinet du Directeur général et à l’Inspection générale des services (proposition : Direction centrale pour le Cabinet, Cellule pour l’IGS) ? *(Appliqué ainsi.)*
 - Lorsqu’une structure ne compte qu’une seule agent femme en service, le scrutin est-il maintenu ou l’agent est-elle désignée lauréate d’office ? *(Le scrutin est maintenu.)*

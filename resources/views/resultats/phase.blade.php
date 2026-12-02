@@ -10,5 +10,9 @@
         </div>
     </div>
 
+    <div class="carte espace-bloc">
+        <livewire:suivi.archives-de-phase :phase="$phase" :key="'archives-phase-'.$phase->id" />
+    </div>
+
     <livewire:resultats.resultats-de-la-phase :phase="$phase" />
 </x-layouts.app>

@@ -27,6 +27,7 @@
             <td><div class="chiffre__libelle">Taux de participation</div><div class="chiffre__valeur">{{ number_format($point['global']['taux'], 1, ',', ' ') }} %</div></td>
         </tr>
     </table>
+    <p class="mention">Chaque agent est compté une fois, même s’il a voté dans plusieurs phases.</p>
 
     <h2>Phases</h2>
     <table class="donnees">

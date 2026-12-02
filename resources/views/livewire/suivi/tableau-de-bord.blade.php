@@ -28,6 +28,11 @@
                     @endforeach
                 </nav>
             @endif
+            @if ($edition)
+                @can('observer')
+                    <a href="{{ route('exports.point-edition', $edition) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-chart-column"></i>Point sur l’édition</a>
+                @endcan
+            @endif
         </div>
     </div>
 

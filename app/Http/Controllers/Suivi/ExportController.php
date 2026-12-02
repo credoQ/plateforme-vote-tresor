@@ -6,10 +6,12 @@ use App\Actions\Documents\LienVerification;
 use App\Actions\Documents\LignesExport;
 use App\Actions\Documents\TableauPdf;
 use App\Actions\Resultats\EtatDesResultats;
+use App\Actions\Suivi\FaireLePointDeLEdition;
 use App\Actions\Suivi\FaireLePointDuScrutin;
 use App\Enums\Acces\CodeRole;
 use App\Enums\Scrutins\StatutScrutin;
 use App\Http\Controllers\Controller;
+use App\Models\Edition;
 use App\Models\Export;
 use App\Models\Scrutin;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -105,6 +107,26 @@ class ExportController extends Controller
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.Str::slug("point-{$scrutin->code}").'.pdf"',
+        ]);
+    }
+
+    /**
+     * Point sur une édition entière en PDF : participation de chaque phase et de chaque scrutin, quorum, lauréates
+     * (provisoires avant la publication) et femmes modèles. Comité, observateur et administrateur, qui suivent toute
+     * la DGTCP.
+     */
+    public function pointEdition(Request $request, Edition $edition, FaireLePointDeLEdition $point): Response
+    {
+        $pdf = Pdf::loadView('exports.point-edition', [
+            'edition' => $edition,
+            'point' => $point->handle($edition),
+            'editeLe' => now(),
+            'editePar' => $request->user()->name,
+        ])->setPaper('a4')->setOption('isFontSubsettingEnabled', true)->output();
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug("point-edition-{$edition->annee}").'.pdf"',
         ]);
     }
 

@@ -147,6 +147,39 @@ class DepouillementEtResultatsTest extends TestCase
     }
 
     /**
+     * R48 : une candidate sans aucune voix est éliminée, sans départage, même si elle partage la dernière place.
+     */
+    public function test_r48_une_candidate_sans_voix_est_eliminee_sans_departage(): void
+    {
+        $this->scrutin->college->update(['nb_elues' => 2]);
+        $this->voter([0, 0]);
+
+        $pv = $this->depouiller();
+
+        $this->assertFalse($pv->egalite_a_departager);
+        $this->assertSame([$this->candidate(0)->id], $this->scrutin->laureates()->pluck('id')->all());
+        $this->assertFalse($this->candidate(1)->est_laureate);
+        $this->assertFalse($this->candidate(2)->est_laureate);
+    }
+
+    /**
+     * R48 : un scrutin sans votant, ou aux seuls bulletins blancs, n'a pas de lauréate ni d'égalité à départager ;
+     * ses résultats se valident sans attendre.
+     */
+    public function test_r48_un_scrutin_sans_voix_n_a_pas_de_laureate(): void
+    {
+        $this->edition->update(['vote_blanc_autorise' => true]);
+        $this->voter([null, null]);
+
+        $pv = $this->depouiller();
+
+        $this->assertFalse($pv->egalite_a_departager);
+        $this->assertSame(0, $this->scrutin->laureates()->count());
+        app(ValiderResultats::class)->handle($this->scrutin->fresh());
+        $this->assertNotNull($pv->fresh()->numero);
+    }
+
+    /**
      * R49 : une égalité en tête bloque la validation jusqu'au départage motivé du comité.
      */
     public function test_r49_une_egalite_en_tete_est_departagee_par_le_comite_avant_validation(): void

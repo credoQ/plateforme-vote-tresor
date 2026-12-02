@@ -21,7 +21,7 @@
                     <td class="nombre">{{ $scrutin['votants'] }}</td>
                     <td class="nombre">{{ number_format($scrutin['taux'], 1, ',', ' ') }} %</td>
                     <td>@if ($scrutin['quorum'] !== null){{ $scrutin['quorum'] ? 'Atteint' : 'Non atteint' }}@endif</td>
-                    <td>{{ implode(', ', $scrutin['laureates']) }}@if ($scrutin['aDepartager']) <span class="mention">{{ $scrutin['laureates'] === [] ? '' : '+ ' }}ex æquo à départager</span>@elseif ($scrutin['provisoire']) <span class="mention">(provisoire)</span>@endif</td>
+                    <td>@if ($scrutin['aucuneLaureate'])<span class="mention">Aucune : {{ $scrutin['sansVotant'] ? 'aucun votant' : 'aucune voix' }}</span>@endif{{ implode(', ', $scrutin['laureates']) }}@if ($scrutin['aDepartager']) <span class="mention">{{ $scrutin['laureates'] === [] ? '' : '+ ' }}ex æquo à départager</span>@elseif ($scrutin['provisoire'] && ! $scrutin['aucuneLaureate']) <span class="mention">(provisoire)</span>@endif</td>
                 </tr>
             @endforeach
         </tbody>
@@ -42,7 +42,7 @@
                 </ul>
             @endif
             @if ($phase['attention']['sansVotant'] !== [])
-                <p><strong>Scrutins sans aucun votant (0 %) : {{ count($phase['attention']['sansVotant']) }}</strong></p>
+                <p><strong>Scrutins sans aucun votant (0 %), candidates éliminées : {{ count($phase['attention']['sansVotant']) }}</strong></p>
                 <ul>
                     @foreach ($phase['attention']['sansVotant'] as $scrutin)
                         <li><strong>{{ $scrutin['code'] }}</strong> · {{ $scrutin['libelle'] }} : {{ $scrutin['inscrits'] }} inscrit(s)</li>

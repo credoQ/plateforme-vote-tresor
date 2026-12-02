@@ -16,13 +16,13 @@ use Illuminate\Support\Facades\DB;
  * - Les scrutins sont classés du plus fort au plus faible taux de participation.
  * - Les lauréates d'un scrutin ne figurent qu'une fois le dépouillement fait ; elles sont dites provisoires tant que
  *   les résultats ne sont pas publiés (R46, R54).
- * - Points d'attention : les scrutins à départager, avec les candidates ex æquo et leurs voix (R50), et les scrutins
+ * - Points d'attention : les scrutins à départager, avec les candidates ex æquo et leurs voix (R49), et les scrutins
  *   au vote terminé sans aucun votant.
  */
 class FaireLePointDeLaPhase
 {
     /**
-     * @return array{libelle: string, statut: string, debut: string|null, fin: string|null, inscrits: int, votants: int, taux: float, termines: int, scrutins: list<array{code: string, libelle: string, statut: string, inscrits: int, votants: int, taux: float, quorum: bool|null, laureates: list<string>, provisoire: bool, aDepartager: bool}>, attention: array{visible: bool, egalites: list<array{code: string, libelle: string, voix: int|null, candidates: list<string>}>, sansVotant: list<array{code: string, libelle: string, inscrits: int}>}}
+     * @return array{libelle: string, statut: string, debut: string|null, fin: string|null, inscrits: int, votants: int, taux: float, termines: int, scrutins: list<array{code: string, libelle: string, statut: string, inscrits: int, votants: int, taux: float, quorum: bool|null, laureates: list<string>, provisoire: bool, aDepartager: bool, sansVotant: bool, aucuneLaureate: bool}>, attention: array{visible: bool, egalites: list<array{code: string, libelle: string, voix: int|null, candidates: list<string>}>, sansVotant: list<array{code: string, libelle: string, inscrits: int}>}}
      */
     public function handle(Phase $phase): array
     {
@@ -45,6 +45,8 @@ class FaireLePointDeLaPhase
                 'laureates' => $depouille ? $scrutin->laureates->map(fn (Candidate $c): string => $c->agent->nomComplet())->all() : [],
                 'provisoire' => $depouille && $scrutin->statut !== StatutScrutin::ResultatsPublies,
                 'aDepartager' => (bool) $scrutin->procesVerbal?->egalite_a_departager,
+                'sansVotant' => $depouille && $votants === 0,
+                'aucuneLaureate' => $depouille && $scrutin->laureates->isEmpty() && ! $scrutin->procesVerbal->egalite_a_departager,
             ];
         });
 
@@ -74,7 +76,7 @@ class FaireLePointDeLaPhase
     }
 
     /**
-     * Scrutins dépouillés dont la dernière place de lauréate est disputée par des ex æquo, encore à départager (R50) :
+     * Scrutins dépouillés dont la dernière place de lauréate est disputée par des ex æquo, encore à départager (R49) :
      * les candidates actives au premier rang non retenu.
      *
      * @param  Collection<int, Scrutin>  $scrutins

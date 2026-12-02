@@ -20,6 +20,8 @@ use Illuminate\Validation\ValidationException;
  * - Calcule les voix, le pourcentage des suffrages exprimés et le rang de chaque candidate active (rang à égalité partagé).
  * - Désigne les lauréates : les premières, autant que le collège du scrutin compte d’élues (R48, R52). Une égalité à la limite des places
  *   qualificatives n'est pas tranchée : elle est signalée pour départage par le comité (R49, modalité à préciser).
+ * - Une candidate sans aucune voix est éliminée, sans départage : un scrutin sans votant, ou aux seuls bulletins blancs, n'a
+ *   pas de lauréate (R48).
  * - Indique si le quorum éventuel est atteint (R50).
  *
  * Le dépouillement peut être relancé tant que les résultats ne sont pas validés.
@@ -78,7 +80,8 @@ class DepouillerScrutin
     }
 
     /**
-     * Enregistre voix, pourcentage, rang et lauréates ; renvoie vrai si une égalité reste à départager (R49).
+     * Enregistre voix, pourcentage, rang et lauréates ; renvoie vrai si une égalité reste à départager (R49). Une
+     * candidate sans aucune voix n'est ni lauréate ni ex æquo : elle est éliminée (R48).
      *
      * @param  Collection<int, int>  $voix  candidate_id => nombre de voix
      */
@@ -104,12 +107,12 @@ class DepouillerScrutin
             [$rangPrecedent, $voixPrecedentes] = [$rang, $candidate->nb_voix];
         }
 
-        $dansLesPlaces = $candidates->filter(fn (Candidate $c): bool => $c->rang <= $places);
+        $dansLesPlaces = $candidates->filter(fn (Candidate $c): bool => $c->rang <= $places && $c->nb_voix > 0);
         $egalite = $dansLesPlaces->count() > $places;
         $rangEnBalance = $egalite ? $dansLesPlaces->max('rang') : null;
 
         foreach ($candidates as $candidate) {
-            $candidate->est_laureate = $candidate->rang <= $places && $candidate->rang !== $rangEnBalance;
+            $candidate->est_laureate = $candidate->nb_voix > 0 && $candidate->rang <= $places && $candidate->rang !== $rangEnBalance;
             $candidate->save();
         }
 

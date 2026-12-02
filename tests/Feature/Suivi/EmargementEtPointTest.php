@@ -211,18 +211,21 @@ class EmargementEtPointTest extends TestCase
     }
 
     /**
-     * R50 : le point sur la phase signale, une fois le vote terminé, les scrutins à départager (candidates ex æquo et
-     * leurs voix) et ceux qui n'ont eu aucun votant ; il est réservé aux profils qui suivent toute la DGTCP.
+     * R48, R49 : le point sur la phase signale, une fois le vote terminé, les scrutins à départager (candidates ex
+     * æquo et leurs voix) et ceux qui n'ont eu aucun votant ; un scrutin sans votant n'a ni lauréate ni égalité à
+     * départager. Le point est réservé aux profils qui suivent toute la DGTCP.
      */
-    public function test_r50_le_point_sur_la_phase_signale_les_ex_aequo_et_les_scrutins_sans_votant(): void
+    public function test_r49_le_point_sur_la_phase_signale_les_ex_aequo_et_les_scrutins_sans_votant(): void
     {
         $donnees = [];
         View::composer('exports.point-phase', function ($vue) use (&$donnees): void {
             $donnees = $vue->getData();
         });
         $phase = $this->scrutin->phase;
+        $rivale = Candidate::factory()->create(['scrutin_id' => $this->scrutin->id]);
+        app(DeposerBulletin::class)->handle($this->abstentionniste, $this->scrutin, $rivale);
         $sansVotant = Scrutin::where('code', 'STR-DIA')->firstOrFail();
-        $rivale = Candidate::factory()->create(['scrutin_id' => $sansVotant->id]);
+        Candidate::factory()->create(['scrutin_id' => $sansVotant->id]);
         $sansVotant->update(['date_heure_ouverture' => now()->subMinute(), 'date_heure_fermeture' => now()->addHours(3)]);
         app(OuvrirScrutin::class)->handle($sansVotant->fresh());
         $comite = User::factory()->avecRoles(CodeRole::Comite)->create();
@@ -237,15 +240,17 @@ class EmargementEtPointTest extends TestCase
             app(DepouillerScrutin::class)->handle($scrutin->fresh());
         }
 
+        $this->assertFalse((bool) $sansVotant->procesVerbal()->sole()->egalite_a_departager, 'R48 : sans votant, rien à départager.');
+        $this->assertSame(0, $sansVotant->candidates()->where('est_laureate', true)->count(), 'R48 : sans votant, aucune lauréate.');
+
         $this->actingAs($comite)->get(route('exports.point-phase', $phase))->assertOk();
         $attention = $donnees['point']['attention'];
         $this->assertTrue($attention['visible']);
         $this->assertSame(['STR-DIA'], array_column($attention['sansVotant'], 'code'));
-        $this->assertCount(1, $attention['egalites']);
-        $this->assertSame('STR-DIA', $attention['egalites'][0]['code']);
-        $this->assertSame(0, $attention['egalites'][0]['voix']);
-        $this->assertContains($rivale->agent->nomComplet(), $attention['egalites'][0]['candidates']);
-        $this->assertCount(2, $attention['egalites'][0]['candidates']);
+        $this->assertTrue(collect($donnees['point']['scrutins'])->firstWhere('code', 'STR-DIA')['sansVotant']);
+        $this->assertSame(['DEP-ATL'], array_column($attention['egalites'], 'code'));
+        $this->assertSame(1, $attention['egalites'][0]['voix']);
+        $this->assertEqualsCanonicalizing([$this->votante->nomComplet(), $rivale->agent->nomComplet()], $attention['egalites'][0]['candidates']);
         $this->assertSame(['DEP-ATL', 'STR-DIA'], array_column($donnees['point']['scrutins'], 'code'), 'Classés par taux décroissant.');
 
         $pointFocal = User::factory()->pointFocalDe(Structure::where('code', 'DIA')->firstOrFail())->create();

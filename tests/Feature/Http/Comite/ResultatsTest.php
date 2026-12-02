@@ -130,7 +130,7 @@ class ResultatsTest extends TestCase
         Notification::assertSentOnDemandTimes(QualificationCandidate::class, 0);
 
         $this->actingAs($laureate)->get(route('palmares'))->assertOk()->assertSee('Aucun résultat n’est disponible pour l’instant.');
-        $this->get(route('espace'))->assertDontSee('Vous êtes qualifiée')->assertDontSee('>Résultats</a>', false);
+        $this->get(route('espace'))->assertDontSee('Vous êtes qualifiée')->assertDontSee('>Résultats</a>', false)->assertDontSee('Résultats publiés');
         $this->get(route('resultats.proces-verbal', $this->scrutin))->assertForbidden();
         $this->get(route('exports.etat-resultats', $this->scrutin))->assertForbidden();
         $this->get(route('exports.resultats', [$this->scrutin, 'format' => 'pdf']))->assertNotFound();
@@ -142,7 +142,7 @@ class ResultatsTest extends TestCase
 
         $this->actingAs($this->comite)->post(route('editions.visibilite-resultats', $edition), ['visibles' => 1]);
         $this->actingAs($laureate)->get(route('palmares'))->assertDontSee('Aucun résultat n’est disponible pour l’instant.');
-        $this->get(route('espace'))->assertSee('Vous êtes qualifiée');
+        $this->get(route('espace'))->assertSee('Vous êtes qualifiée')->assertSee('Résultats publiés');
         $this->get(route('resultats.proces-verbal', $this->scrutin))->assertOk();
     }
 

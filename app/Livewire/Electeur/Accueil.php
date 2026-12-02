@@ -22,7 +22,7 @@ use Livewire\Component;
  * L'état du scrutin se rafraîchit seul pendant une phase ouverte. La candidature (retrait, photo du bulletin) n'y
  * apparaît pas : elle se gère par le point focal, le comité ou l'administrateur (R32). Aucun choix de vote n'y
  * transite. Quand le comité masque les résultats de l'édition en cours, l'électeur n'en voit rien : ni résultats
- * publiés, ni qualification, ni titre de femme modèle (R54).
+ * publiés (la carte disparaît, et son scrutin s'affiche « Clos »), ni qualification, ni titre de femme modèle (R54).
  */
 class Accueil extends Component
 {
@@ -59,8 +59,10 @@ class Accueil extends Component
             'femmeModele' => $resultatsVisibles ? $this->femmeModele($utilisateur->agent_id) : null,
             'inscription' => $this->inscription,
             'scrutin' => $scrutin,
+            'statutDuScrutin' => $this->statutAffiche($scrutin, $resultatsVisibles),
             'peutVoter' => $scrutin !== null && ! $this->inscription->a_vote && $scrutin->statut === StatutScrutin::Ouvert && $utilisateur->can('voter'),
             'nbCandidates' => $scrutin?->statut === StatutScrutin::Ouvert ? $scrutin->candidates()->actives()->count() : null,
+            'resultatsVisibles' => $resultatsVisibles,
             'resultats' => $resultatsVisibles ? $this->resultats($utilisateur->agent_id) : ['miens' => new Collection, 'phases' => []],
             'echeance' => $this->prochaineEcheance($scrutin),
         ]);
@@ -84,6 +86,21 @@ class Accueil extends Component
             ->min();
 
         return $echeance === null ? null : ['horodatage' => $echeance->getTimestamp(), 'secondes' => (int) now()->diffInSeconds($echeance)];
+    }
+
+    /**
+     * État du scrutin affiché à l'électeur : « Clos » tant que ses résultats sont validés ou publiés mais masqués par le
+     * comité (R54), pour ne pas annoncer des résultats qu'il ne peut pas consulter.
+     */
+    private function statutAffiche(?Scrutin $scrutin, bool $resultatsVisibles): ?StatutScrutin
+    {
+        if ($scrutin === null) {
+            return null;
+        }
+
+        $resultatsArretes = in_array($scrutin->statut, [StatutScrutin::ResultatsValides, StatutScrutin::ResultatsPublies], true);
+
+        return $resultatsArretes && ! $resultatsVisibles ? StatutScrutin::Clos : $scrutin->statut;
     }
 
     private function utilisateur(): User

@@ -74,18 +74,7 @@
                     @if ($candidature->estActive())
                         <div class="candidature__actions">
                         <button type="button" class="btn btn-secondaire" x-on:click="Livewire.dispatch('ouvrir-photo-candidate', { candidate: {{ $candidature->id }} })"><i data-lucide="{{ $candidature->photo ? 'image' : 'image-plus' }}"></i>{{ $candidature->photo ? 'Modifier ma photo' : 'Ajouter ma photo' }}</button>
-                        <button type="button" class="btn btn-danger-contour" wire:loading.attr="disabled"
-                                x-on:click="window.demanderMotif({
-                                    titre: 'Retirer votre candidature ?',
-                                    texte: @js('Vous n’apparaîtrez plus sur la liste des candidates de « '.$candidature->scrutin->libelle.' » et ne pourrez recevoir aucune voix. Vous restez électrice et pouvez réactiver votre candidature jusqu’à l’ouverture du scrutin.'),
-                                    bouton: 'Retirer ma candidature',
-                                    annuler: 'Garder ma candidature',
-                                }).then((reponse) => reponse.confirme && $wire.desister({{ $candidature->id }}, reponse.motif))">
-                            <i data-lucide="user-x"></i>Retirer ma candidature
-                        </button>
                         </div>
-                    @else
-                        <button type="button" class="btn btn-secondaire" wire:click="reactiver({{ $candidature->id }})" wire:loading.attr="disabled"><i data-lucide="user-check"></i>Réactiver ma candidature</button>
                     @endif
                 </div>
             </section>

@@ -215,21 +215,24 @@ class EcransDuVoteTest extends TestCase
     }
 
     /**
-     * R32 à R34 : la candidate retire puis réactive sa candidature depuis son espace, jusqu'à l'ouverture.
+     * R32 à R34 : le point focal retire puis réactive la candidature à la demande de la candidate, jusqu'à l'ouverture ;
+     * la candidate ne le fait plus depuis son espace.
      */
-    public function test_r32_la_candidate_retire_et_reactive_sa_candidature_depuis_son_espace(): void
+    public function test_r32_le_point_focal_retire_et_reactive_la_candidature(): void
     {
         $compte = User::factory()->pourAgent($this->clarisse)->avecRoles(CodeRole::Electeur)->create();
         $candidature = $this->candidate($this->clarisse);
 
-        $this->actingAs($compte)->get(route('espace'))->assertOk()->assertSee('Ma candidature')->assertSee('Retirer ma candidature');
+        $this->actingAs($compte)->get(route('espace'))->assertOk()->assertSee('Ma candidature')->assertDontSee('Retirer ma candidature');
+        $this->post(route('candidatures.desister', $candidature))->assertForbidden();
 
-        $this->post(route('candidatures.desister', $candidature), ['motif' => 'Raisons personnelles'])->assertSessionHas('succes');
+        $pointFocal = User::factory()->pointFocalDe(Structure::where('code', 'DIA')->firstOrFail())->create();
+        $this->actingAs($pointFocal)->post(route('candidatures.desister', $candidature), ['motif' => 'Raisons personnelles'])->assertSessionHas('succes');
         $this->assertSame(StatutCandidate::Desactivee, $candidature->fresh()->statut);
-        $this->assertTrue($candidature->fresh()->desactiveePar->is($compte));
-        $this->get(route('espace'))->assertSee('Réactiver ma candidature');
+        $this->assertTrue($candidature->fresh()->desactiveePar->is($pointFocal));
+        $this->actingAs($compte)->get(route('espace'))->assertSee('Candidature retirée le')->assertDontSee('Réactiver ma candidature');
 
-        $this->post(route('candidatures.reactiver', $candidature))->assertSessionHas('succes');
+        $this->actingAs($pointFocal)->post(route('candidatures.reactiver', $candidature))->assertSessionHas('succes');
         $this->assertTrue($candidature->fresh()->estActive());
 
         $this->ouvrir();

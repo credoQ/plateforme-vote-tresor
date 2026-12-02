@@ -24,7 +24,7 @@ class DroitsTest extends TestCase
     }
 
     /**
-     * R32 : la candidate elle-même, le comité, l'administrateur ou le point focal de sa structure peuvent la désactiver ; personne d'autre.
+     * R32 : le comité, l'administrateur ou le point focal de sa structure peuvent désactiver une candidate ; ni elle-même, ni personne d'autre.
      */
     public function test_r32_droits_de_desactivation_d_une_candidate(): void
     {
@@ -40,7 +40,8 @@ class DroitsTest extends TestCase
         $pointFocalDr = User::factory()->pointFocalDe($this->structure('DR'))->create();
         $autreElecteur = User::factory()->pourAgent(Agent::factory()->create())->avecRoles(CodeRole::Electeur)->create();
 
-        $this->assertTrue($elle->can('desactiver', $candidate));
+        $this->assertFalse($elle->can('desactiver', $candidate));
+        $this->assertFalse($elle->can('reactiver', $candidate));
         $this->assertTrue($comite->can('desactiver', $candidate));
         $this->assertTrue($administrateur->can('desactiver', $candidate));
         $this->assertTrue($administrateur->can('reactiver', $candidate));

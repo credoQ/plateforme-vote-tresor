@@ -21,7 +21,8 @@ use Livewire\Component;
  * Accueil de l'espace électeur : son scrutin de la phase ouverte, sa qualification et les résultats publiés.
  * L'état du scrutin se rafraîchit seul pendant une phase ouverte. La candidature (retrait, photo du bulletin) n'y
  * apparaît pas : elle se gère par le point focal, le comité ou l'administrateur (R32). Aucun choix de vote n'y
- * transite.
+ * transite. Quand le comité masque les résultats de l'édition en cours, l'électeur n'en voit rien : ni résultats
+ * publiés, ni qualification, ni titre de femme modèle (R54).
  */
 class Accueil extends Component
 {
@@ -49,17 +50,18 @@ class Accueil extends Component
     {
         $utilisateur = $this->utilisateur()->loadMissing('agent');
         $scrutin = $this->inscription?->scrutin;
+        $resultatsVisibles = Edition::enCours()->resultatsVisiblesPour($utilisateur)->exists();
 
         return view('livewire.electeur.accueil', [
             'prenom' => $utilisateur->agent ? Str::of($utilisateur->agent->prenoms)->before(' ')->toString() : $utilisateur->name,
             'affectation' => $utilisateur->agent?->affectationLe(),
-            'qualification' => $utilisateur->agent_id === null ? null : $this->qualification($utilisateur->agent_id),
-            'femmeModele' => $this->femmeModele($utilisateur->agent_id),
+            'qualification' => $utilisateur->agent_id === null || ! $resultatsVisibles ? null : $this->qualification($utilisateur->agent_id),
+            'femmeModele' => $resultatsVisibles ? $this->femmeModele($utilisateur->agent_id) : null,
             'inscription' => $this->inscription,
             'scrutin' => $scrutin,
             'peutVoter' => $scrutin !== null && ! $this->inscription->a_vote && $scrutin->statut === StatutScrutin::Ouvert && $utilisateur->can('voter'),
             'nbCandidates' => $scrutin?->statut === StatutScrutin::Ouvert ? $scrutin->candidates()->actives()->count() : null,
-            'resultatsPublies' => $this->resultatsPublies(),
+            'resultats' => $resultatsVisibles ? $this->resultats($utilisateur->agent_id) : ['miens' => new Collection, 'phases' => []],
             'echeance' => $this->prochaineEcheance($scrutin),
         ]);
     }
@@ -91,19 +93,41 @@ class Accueil extends Component
     }
 
     /**
-     * Annonces de la plateforme (module 08) : résultats publiés de l'édition en cours, avec leur PDF.
+     * Annonces de la plateforme (module 08) : résultats publiés de l'édition en cours. D'abord ceux des scrutins où
+     * l'agent est inscrit, avec leur PDF ; puis, pour chaque phase qui en a, la plus récente d'abord, le nombre de
+     * résultats publiés, qui mène à la page des résultats filtrée sur la phase.
      *
-     * @return Collection<int, Scrutin>
+     * @return array{miens: Collection<int, Scrutin>, phases: list<array{numero: int, libelle: string, publies: int, total: int}>}
      */
-    private function resultatsPublies(): Collection
+    private function resultats(?int $agentId): array
     {
-        return Scrutin::query()
+        $edition = Edition::enCours()->first();
+        if ($edition === null) {
+            return ['miens' => new Collection, 'phases' => []];
+        }
+
+        $miens = $agentId === null ? new Collection : Scrutin::query()
             ->with(['phase', 'procesVerbal'])
-            ->whereHas('phase.edition', fn ($edition) => $edition->where('statut', StatutEdition::EnCours->value))
+            ->whereHas('phase', fn ($phase) => $phase->where('edition_id', $edition->id))
+            ->whereHas('inscriptions', fn ($inscription) => $inscription->where('agent_id', $agentId))
             ->where('statut', StatutScrutin::ResultatsPublies->value)
-            ->orderByDesc('updated_at')
-            ->limit(6)
-            ->get();
+            ->get()
+            ->sortByDesc(fn (Scrutin $scrutin): int => $scrutin->phase->numero)
+            ->values();
+
+        $phases = $edition->phases()
+            ->withCount([
+                'scrutins as total' => fn ($scrutin) => $scrutin->where('statut', '!=', StatutScrutin::Annule->value),
+                'scrutins as publies' => fn ($scrutin) => $scrutin->where('statut', StatutScrutin::ResultatsPublies->value),
+            ])
+            ->reorder('numero', 'desc')
+            ->get()
+            ->filter(fn ($phase): bool => $phase->publies > 0)
+            ->map(fn ($phase): array => ['numero' => $phase->numero, 'libelle' => $phase->libelle, 'publies' => (int) $phase->publies, 'total' => (int) $phase->total])
+            ->values()
+            ->all();
+
+        return ['miens' => $miens, 'phases' => $phases];
     }
 
     /**

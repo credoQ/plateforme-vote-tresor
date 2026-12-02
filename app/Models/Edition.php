@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * en attendant leur validation par le métier.
  */
 #[Table('editions')]
-#[Fillable(['annee', 'libelle', 'date_debut', 'date_fin', 'date_gel', 'statut', 'vote_blanc_autorise', 'vote_pour_soi_autorise', 'quorum', 'delai_reeligibilite'])]
+#[Fillable(['annee', 'libelle', 'date_debut', 'date_fin', 'date_gel', 'statut', 'vote_blanc_autorise', 'vote_pour_soi_autorise', 'quorum', 'delai_reeligibilite', 'resultats_visibles'])]
 class Edition extends Model
 {
     /** @use HasFactory<EditionFactory> */
@@ -42,6 +42,7 @@ class Edition extends Model
         'vote_blanc_autorise' => false,
         'vote_pour_soi_autorise' => true,
         'delai_reeligibilite' => 3,
+        'resultats_visibles' => true,
     ];
 
     /**
@@ -189,6 +190,24 @@ class Edition extends Model
         return $this->date_gel ?? Carbon::today();
     }
 
+    /**
+     * Les résultats de l'édition se montrent à cet utilisateur : toujours aux profils de gestion, aux électeurs
+     * seulement si le comité les rend visibles.
+     */
+    public function montreSesResultatsA(User $utilisateur): bool
+    {
+        return $this->resultats_visibles || $utilisateur->aAccesALaGestion();
+    }
+
+    /**
+     * Éditions dont les résultats se montrent à cet utilisateur (voir montreSesResultatsA).
+     */
+    #[Scope]
+    protected function resultatsVisiblesPour(Builder $query, User $utilisateur): Builder
+    {
+        return $utilisateur->aAccesALaGestion() ? $query : $query->where('resultats_visibles', true);
+    }
+
     #[Scope]
     protected function enCours(Builder $query): Builder
     {
@@ -210,6 +229,7 @@ class Edition extends Model
             'vote_pour_soi_autorise' => 'boolean',
             'quorum' => 'decimal:2',
             'delai_reeligibilite' => 'integer',
+            'resultats_visibles' => 'boolean',
         ];
     }
 }

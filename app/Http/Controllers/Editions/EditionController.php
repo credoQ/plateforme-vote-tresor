@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Editions;
 
+use App\Actions\Editions\ChangerVisibiliteResultats;
 use App\Actions\Editions\LancerEdition;
 use App\Actions\Editions\SignalerOuverturesEnAttente;
 use App\Enums\Editions\StatutEdition;
@@ -248,5 +249,18 @@ class EditionController extends Controller
         $lancer->handle($edition);
 
         return redirect()->route('editions.show', $edition)->with('succes', "L’édition {$edition->annee} est en cours.");
+    }
+
+    /**
+     * Rend les résultats de l'édition visibles par les électeurs, ou les leur masque.
+     */
+    public function visibiliteResultats(Request $request, Edition $edition, ChangerVisibiliteResultats $changer): RedirectResponse
+    {
+        $visibles = $request->boolean('visibles');
+        $changer->handle($edition, $visibles);
+
+        return redirect()->route('editions.show', $edition)->with('succes', $visibles
+            ? 'Les résultats de l’édition sont visibles par les électeurs.'
+            : 'Les résultats de l’édition sont masqués aux électeurs.');
     }
 }

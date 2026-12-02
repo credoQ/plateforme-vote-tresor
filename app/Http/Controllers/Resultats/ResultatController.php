@@ -72,7 +72,7 @@ class ResultatController extends Controller
      */
     public function phase(Phase $phase): View
     {
-        return view('resultats.phase', ['phase' => $phase->load('edition')]);
+        return view('resultats.phase', ['phase' => $phase->load('edition'), 'aUneSuite' => ! $phase->estLaDerniere()]);
     }
 
     public function publier(Scrutin $scrutin, PublierResultats $publier): RedirectResponse

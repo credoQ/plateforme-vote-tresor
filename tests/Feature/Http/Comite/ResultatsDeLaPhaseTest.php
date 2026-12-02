@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -169,6 +170,37 @@ class ResultatsDeLaPhaseTest extends TestCase
         $fichiers = $this->contenuDuZip($this->get(route('exports.telecharger', $resultats))->assertOk()->assertDownload('resultats-definitifs-phase-1-primaires-2026.zip'));
         $this->assertCount(1, $fichiers);
         $this->assertStringContainsString('DEP-ATL', $fichiers[0]);
+    }
+
+    /**
+     * R48, R52 : l'état des lauréates qualifiées pour la phase suivante, regroupées par pôle, reste provisoire tant
+     * que des scrutins de la phase ne sont pas publiés ; il n'existe pas pour la dernière phase.
+     */
+    public function test_r52_etat_des_laureates_qualifiees_pour_la_phase_suivante(): void
+    {
+        $donnees = [];
+        View::composer('exports.qualifiees', function ($vue) use (&$donnees): void {
+            $donnees = $vue->getData();
+        });
+        $this->actingAs($this->comite);
+        $lot = app(TraiterResultatsEnLot::class);
+        $lot->valider($this->phase, [$this->departement->id, $this->structure->id], $this->comite);
+        $lot->publier($this->phase, [$this->departement->id]);
+
+        $this->get(route('exports.qualifiees', $this->phase))->assertOk()->assertDownload('qualifiees-2026-phase-1.pdf');
+        $this->assertTrue($donnees['etat']['provisoire']);
+        $this->assertSame(1, $donnees['etat']['total']);
+        $this->assertSame(['STR-DIA'], array_map(fn (array $s): string => explode(' · ', $s['zone'])[0], $donnees['etat']['enAttente']));
+
+        $lot->publier($this->phase, [$this->structure->id]);
+        $this->get(route('exports.qualifiees', $this->phase))->assertOk();
+        $this->assertFalse($donnees['etat']['provisoire']);
+        $this->assertSame(2, $donnees['etat']['total']);
+        $this->assertCount(2, $donnees['etat']['poles'], 'Une lauréate du pôle départemental, une du pôle structures.');
+
+        $this->get(route('exports.qualifiees', $this->phase->edition->phases->last()))->assertNotFound();
+        $this->actingAs(User::factory()->pointFocalDe(Structure::where('code', 'DIA')->firstOrFail())->create())
+            ->get(route('exports.qualifiees', $this->phase))->assertForbidden();
     }
 
     /**

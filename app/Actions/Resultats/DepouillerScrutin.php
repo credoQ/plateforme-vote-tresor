@@ -5,6 +5,7 @@ namespace App\Actions\Resultats;
 use App\Actions\Audit\Journaliser;
 use App\Actions\Vote\EmpreinteBulletin;
 use App\Enums\Audit\ActionAuditee;
+use App\Enums\Editions\Decoupage;
 use App\Enums\Scrutins\StatutScrutin;
 use App\Models\Candidate;
 use App\Models\ProcesVerbal;
@@ -19,7 +20,8 @@ use Illuminate\Validation\ValidationException;
  * - Vérifie l'intégrité de la chaîne des bulletins (R44) et sa cohérence avec l'émargement.
  * - Calcule les voix, le pourcentage des suffrages exprimés et le rang de chaque candidate active (rang à égalité partagé).
  * - Désigne les lauréates : les premières, autant que le collège du scrutin compte d’élues (R48, R52). Une égalité à la limite des places
- *   qualificatives n'est pas tranchée : elle est signalée pour départage par le comité (R49, modalité à préciser).
+ *   qualificatives n'est pas tranchée : elle est signalée pour départage par le comité (R49), sauf dans une phase en un
+ *   scrutin par département ou par structure suivie d'une autre phase, où toutes les ex æquo sont lauréates.
  * - Une candidate sans aucune voix est éliminée, sans départage : un scrutin sans votant, ou aux seuls bulletins blancs, n'a
  *   pas de lauréate (R48).
  * - Indique si le quorum éventuel est atteint (R50).
@@ -108,7 +110,7 @@ class DepouillerScrutin
         }
 
         $dansLesPlaces = $candidates->filter(fn (Candidate $c): bool => $c->rang <= $places && $c->nb_voix > 0);
-        $egalite = $dansLesPlaces->count() > $places;
+        $egalite = $dansLesPlaces->count() > $places && ! $this->reconduitLesExAequo($scrutin);
         $rangEnBalance = $egalite ? $dansLesPlaces->max('rang') : null;
 
         foreach ($candidates as $candidate) {
@@ -117,6 +119,15 @@ class DepouillerScrutin
         }
 
         return $egalite;
+    }
+
+    /**
+     * Dans une phase organisée en un scrutin par département ou par structure, qui n'est pas la dernière, les ex æquo
+     * à la dernière place sont toutes lauréates et qualifiées pour la phase suivante, sans départage (R49).
+     */
+    private function reconduitLesExAequo(Scrutin $scrutin): bool
+    {
+        return $scrutin->college->decoupage === Decoupage::ParCirconscription && ! $scrutin->phase->estLaDerniere();
     }
 
     /**

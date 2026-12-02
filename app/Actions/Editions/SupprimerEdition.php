@@ -46,12 +46,14 @@ class SupprimerEdition
                 ...Export::whereIn('phase_id', $phases)->get()->map->cheminArchive()->all(),
             ];
 
-            // Les bulletins sont immuables (R44) : le verrou de la base n'est levé que dans cette transaction, et revient
-            // même en cas d'échec.
+            // Les bulletins sont immuables (R44) et un procès-verbal publié est archivé (R55) : les verrous de la base ne
+            // sont levés que dans cette transaction, et reviennent même en cas d'échec.
             DB::statement('ALTER TABLE bulletins DISABLE TRIGGER bulletins_immuables');
             DB::table('bulletins')->whereIn('scrutin_id', $scrutins)->delete();
             DB::statement('ALTER TABLE bulletins ENABLE TRIGGER bulletins_immuables');
+            DB::statement('ALTER TABLE proces_verbaux DISABLE TRIGGER proces_verbaux_archives');
             DB::table('proces_verbaux')->whereIn('scrutin_id', $scrutins)->delete();
+            DB::statement('ALTER TABLE proces_verbaux ENABLE TRIGGER proces_verbaux_archives');
             (clone $candidates)->update(['candidate_source_id' => null]);
             DB::table('scrutins')->whereIn('id', $scrutins)->delete();
             DB::table('femmes_modeles')->where('edition_id', $edition->id)->where('source', SourceFemmeModele::Plateforme->value)->delete();

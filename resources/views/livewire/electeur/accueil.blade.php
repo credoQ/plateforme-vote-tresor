@@ -52,34 +52,6 @@
     @endif
 
     <div class="portail__deux">
-        @foreach ($candidatures as $candidature)
-            <section class="carte" wire:key="candidature-{{ $candidature->id }}">
-                <div class="carte__entete"><h2>Ma candidature</h2></div>
-                <div class="carte__corps candidature">
-                    <div class="cellule-photo">
-                        @if ($candidature->photo)
-                            <img class="vignette-photo" src="{{ $candidature->urlPhoto() }}" alt="Ma photo sur le bulletin">
-                        @else
-                            <span class="vignette-photo"><x-avatar-femme :variante="$avatar" /></span>
-                        @endif
-                        <div>
-                            <p><strong>{{ $candidature->scrutin->libelle }}</strong> · {{ $candidature->scrutin->phase->libelle }}</p>
-                            @if ($candidature->estActive())
-                                <p class="aide">{{ $candidature->origine->libelle() }} · {{ $candidature->photo ? 'votre photo apparaît sur le bulletin' : 'un avatar apparaît sur le bulletin' }}</p>
-                            @else
-                                <p class="aide">Candidature retirée le {{ $candidature->date_desistement->timezone('Africa/Porto-Novo')->format('d/m/Y à H:i') }}.</p>
-                            @endif
-                        </div>
-                    </div>
-                    @if ($candidature->estActive())
-                        <div class="candidature__actions">
-                        <button type="button" class="btn btn-secondaire" x-on:click="Livewire.dispatch('ouvrir-photo-candidate', { candidate: {{ $candidature->id }} })"><i data-lucide="{{ $candidature->photo ? 'image' : 'image-plus' }}"></i>{{ $candidature->photo ? 'Modifier ma photo' : 'Ajouter ma photo' }}</button>
-                        </div>
-                    @endif
-                </div>
-            </section>
-        @endforeach
-
         <section class="carte">
             <div class="carte__entete"><h2>Résultats publiés</h2></div>
             @if ($resultatsPublies->isEmpty())

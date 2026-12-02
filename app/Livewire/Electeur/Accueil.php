@@ -15,14 +15,13 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * Accueil de l'espace électeur : son scrutin de la phase ouverte, ses candidatures, sa qualification et les
- * résultats publiés. L'état du scrutin se rafraîchit seul pendant une phase ouverte. La candidate y gère sa photo ;
- * le retrait de sa candidature passe par le point focal, le comité ou l'administrateur (R32). Aucun choix de vote
- * n'y transite.
+ * Accueil de l'espace électeur : son scrutin de la phase ouverte, sa qualification et les résultats publiés.
+ * L'état du scrutin se rafraîchit seul pendant une phase ouverte. La candidature (retrait, photo du bulletin) n'y
+ * apparaît pas : elle se gère par le point focal, le comité ou l'administrateur (R32). Aucun choix de vote n'y
+ * transite.
  */
 class Accueil extends Component
 {
@@ -32,15 +31,6 @@ class Accueil extends Component
     public function boot(): void
     {
         abort_unless(Auth::check(), 403);
-    }
-
-    /**
-     * Photo ajoutée, remplacée ou retirée dans la fenêtre Scrutins\PhotoCandidate : les candidatures sont relues.
-     */
-    #[On('photo-candidate-modifiee')]
-    public function photoModifiee(): void
-    {
-        unset($this->candidatures);
     }
 
     #[Computed]
@@ -53,25 +43,6 @@ class Accueil extends Component
             ->where('agent_id', $agentId)
             ->whereHas('scrutin.phase', fn ($phase) => $phase->where('statut', StatutPhase::Ouverte->value))
             ->first();
-    }
-
-    /**
-     * Candidatures de l'agent dont le scrutin n'est pas encore ouvert : photo du bulletin et état de la candidature.
-     *
-     * @return Collection<int, Candidate>
-     */
-    #[Computed]
-    public function candidatures(): Collection
-    {
-        $agentId = $this->utilisateur()->agent_id;
-
-        return $agentId === null ? new Collection : Candidate::query()
-            ->with('scrutin.phase')
-            ->where('agent_id', $agentId)
-            ->whereHas('scrutin', fn ($scrutin) => $scrutin
-                ->whereIn('statut', [StatutScrutin::EnPreparation->value, StatutScrutin::ListesArretees->value])
-                ->whereHas('phase.edition', fn ($edition) => $edition->where('statut', StatutEdition::EnCours->value)))
-            ->get();
     }
 
     public function render(): View
@@ -89,8 +60,6 @@ class Accueil extends Component
             'peutVoter' => $scrutin !== null && ! $this->inscription->a_vote && $scrutin->statut === StatutScrutin::Ouvert && $utilisateur->can('voter'),
             'nbCandidates' => $scrutin?->statut === StatutScrutin::Ouvert ? $scrutin->candidates()->actives()->count() : null,
             'resultatsPublies' => $this->resultatsPublies(),
-            'candidatures' => $this->candidatures,
-            'avatar' => $this->utilisateur()->agent?->avatar() ?? ['tenue' => 1, 'peau' => 1, 'cheveux' => 1, 'coiffure' => 1],
             'echeance' => $this->prochaineEcheance($scrutin),
         ]);
     }

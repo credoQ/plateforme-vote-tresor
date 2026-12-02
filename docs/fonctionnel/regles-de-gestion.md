@@ -96,7 +96,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 ## Dépouillement et résultats
 
 - **R47** · À la clôture, le système calcule pour chaque candidate le nombre de voix, le pourcentage des suffrages exprimés et le rang, ainsi que le nombre d’inscrits, de votants, de bulletins blancs et le taux de participation.
-- **R48** · Sont lauréates du scrutin les candidates ayant obtenu le plus grand nombre de voix, autant que son collège compte d’élues. Un scrutin sans aucun votant n’a pas de lauréate : ses candidates sont éliminées, sans départage.
+- **R48** · Sont lauréates du scrutin les candidates ayant obtenu le plus grand nombre de voix, autant que son collège compte d’élues. Une candidate qui n’a obtenu aucune voix est éliminée, sans départage : un scrutin sans votant, ou aux seuls bulletins blancs, n’a pas de lauréate.
 - **R49** · En cas d’égalité de voix à la dernière place d’élue, le comité départage les ex-æquo par une décision motivée, portée au procès-verbal ; la validation des résultats attend ce départage (modalité à confirmer par le métier).
 - **R50** · Un quorum de participation peut être fixé pour l’édition ; il s’applique à chacun de ses scrutins. S’il n’est pas atteint à la fermeture, le comité peut prolonger le scrutin.
 - **R51** · Les résultats sont validés par le comité d’organisation ; un procès-verbal numéroté est généré pour chaque scrutin puis les résultats sont publiés.

@@ -3,6 +3,8 @@
 namespace Tests\Feature\Actions\Editions;
 
 use App\Actions\Resultats\DepouillerScrutin;
+use App\Actions\Resultats\PublierResultats;
+use App\Actions\Resultats\ValiderResultats;
 use App\Actions\Scrutins\ArreterListes;
 use App\Actions\Scrutins\FermerScrutin;
 use App\Actions\Scrutins\GenererScrutins;
@@ -10,6 +12,7 @@ use App\Actions\Scrutins\OuvrirScrutin;
 use App\Actions\Vote\DeposerBulletin;
 use App\Enums\Audit\ActionAuditee;
 use App\Enums\Editions\StatutPhase;
+use App\Jobs\Resultats\GenererFichierProcesVerbal;
 use App\Models\Agent;
 use App\Models\Edition;
 use App\Models\Phase;
@@ -19,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -28,9 +32,10 @@ class SupprimerEditionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_supprime_une_edition_d_essai_avec_ses_votes_et_garde_le_journal(): void
+    public function test_supprime_une_edition_d_essai_avec_ses_votes_et_resultats_publies_et_garde_le_journal(): void
     {
         Notification::fake();
+        Storage::fake('local');
         $this->travelTo(Carbon::parse('2026-11-18 09:30:00'));
         $edition = Edition::factory()->avecPhases()->enCours()->create([
             'annee' => 2026, 'date_debut' => '2026-11-01', 'date_fin' => '2026-12-31', 'date_gel' => '2026-10-01',
@@ -46,6 +51,8 @@ class SupprimerEditionTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-18 11:00:00'));
         app(FermerScrutin::class)->handle($scrutin->fresh());
         app(DepouillerScrutin::class)->handle($scrutin->fresh());
+        GenererFichierProcesVerbal::dispatchSync(app(ValiderResultats::class)->handle($scrutin->fresh())->id);
+        app(PublierResultats::class)->handle($scrutin->fresh());
 
         $this->artisan('editions:supprimer', ['annee' => 2026])
             ->expectsQuestion('Pour confirmer, saisissez l’année de l’édition', '2025')
@@ -61,6 +68,7 @@ class SupprimerEditionTest extends TestCase
         }
         $this->assertDatabaseHas('agents', ['id' => $votante->id]);
         $this->assertTrue((bool) DB::selectOne("select tgenabled <> 'D' as actif from pg_trigger where tgname = 'bulletins_immuables'")->actif, 'R44 : le verrou des bulletins est rétabli.');
+        $this->assertTrue((bool) DB::selectOne("select tgenabled <> 'D' as actif from pg_trigger where tgname = 'proces_verbaux_archives'")->actif, 'R55 : le verrou des procès-verbaux publiés est rétabli.');
         $this->assertDatabaseHas('journal_audit', ['action' => ActionAuditee::EditionSupprimee->value]);
         $this->assertDatabaseHas('journal_audit', ['action' => ActionAuditee::ScrutinsGeneres->value]);
     }

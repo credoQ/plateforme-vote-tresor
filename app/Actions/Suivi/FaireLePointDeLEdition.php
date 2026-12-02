@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
  * Point sur une édition entière (module 08) : participation de chaque phase et de chacun de ses scrutins, quorum,
  * lauréates et femmes modèles. Réservé aux profils qui suivent toute la DGTCP (comité, observateur, administrateur).
  *
+ * - Dans chaque phase, les scrutins sont classés du plus fort au plus faible taux de participation.
  * - Les lauréates d'un scrutin ne figurent qu'une fois le dépouillement fait ; elles sont dites provisoires tant que
  *   les résultats ne sont pas publiés (R46, R54).
  * - Aucune voix n'est donnée : le détail des voix reste dans le point et l'état des résultats de chaque scrutin.
@@ -73,7 +74,7 @@ class FaireLePointDeLEdition
             'votants' => $votants,
             'taux' => $this->taux($votants, $inscrits),
             'termines' => $phase->scrutins->filter(fn (Scrutin $s): bool => $s->statut === StatutScrutin::ResultatsPublies)->count(),
-            'scrutins' => $scrutins->values()->all(),
+            'scrutins' => $scrutins->sortBy([['taux', 'desc'], ['code', 'asc']])->values()->all(),
         ];
     }
 

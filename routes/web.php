@@ -98,6 +98,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/phases/{phase}/planifier-scrutins', [PhaseController::class, 'planifierScrutins'])->name('phases.planifier-scrutins');
         Route::post('/phases/{phase}/scrutins', [ScrutinController::class, 'generer'])->name('phases.scrutins.generer');
         Route::post('/scrutins/{scrutin}/planifier', [ScrutinController::class, 'planifier'])->name('scrutins.planifier');
+        Route::post('/phases/{phase}/prolonger-vote', [PhaseController::class, 'prolongerVote'])->name('phases.prolonger-vote');
+        Route::post('/scrutins/{scrutin}/prolonger-vote', [ScrutinController::class, 'prolongerVote'])->name('scrutins.prolonger-vote');
         Route::post('/scrutins/{scrutin}/rouvrir', [ScrutinController::class, 'rouvrir'])->name('scrutins.rouvrir');
         Route::get('/femmes-modeles', [FemmeModeleController::class, 'index'])->name('femmes-modeles.index');
         Route::get('/femmes-modeles/ajouter', [FemmeModeleController::class, 'create'])->name('femmes-modeles.create');

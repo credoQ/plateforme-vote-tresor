@@ -68,9 +68,12 @@
                                 <strong>{{ $scrutin->fermetureDepassee() ? 'L’heure de fermeture est passée.' : 'Le vote se ferme le '.$scrutin->date_heure_fermeture->timezone($fuseau)->format('d/m/Y à H:i').'.' }}</strong>
                                 <p>Participation : {{ number_format($participation['taux'], 1, ',', ' ') }} % ({{ $participation['votants'] }} votant(s) sur {{ $participation['inscrits'] }}).</p>
                             </div>
-                            @if ($scrutin->fermetureDepassee())
-                                <div class="etape-courante__actions"><form method="POST" action="{{ route('scrutins.fermer', $scrutin) }}">@csrf<button type="submit" class="btn btn-primaire"><i data-lucide="lock"></i>Fermer le scrutin maintenant</button></form></div>
-                            @endif
+                            <div class="etape-courante__actions">
+                                <button type="button" class="btn btn-secondaire" x-data x-on:click="$dispatch('ouvrir-modale', 'prolonger-vote')"><i data-lucide="clock-plus"></i>Prolonger le vote</button>
+                                @if ($scrutin->fermetureDepassee())
+                                    <form method="POST" action="{{ route('scrutins.fermer', $scrutin) }}">@csrf<button type="submit" class="btn btn-primaire"><i data-lucide="lock"></i>Fermer le scrutin maintenant</button></form>
+                                @endif
+                            </div>
                         @else
                             <div class="etape-courante__texte">
                                 <strong>Le scrutin s’ouvrira seul le {{ $scrutin->date_heure_ouverture->timezone($fuseau)->format('d/m/Y à H:i') }}.</strong>
@@ -193,6 +196,34 @@
                     <div class="modale__pied">
                         <button type="button" class="btn btn-secondaire" x-on:click="ouvert = false">Annuler</button>
                         <button type="submit" class="btn btn-primaire"><i data-lucide="calendar-check"></i>Enregistrer les horaires</button>
+                    </div>
+                </form>
+            </div>
+        @endif
+        @if ($pilote && $prolongation)
+            <div class="voile" x-data="{ ouvert: @js($errors->has('prolongation')) }" x-show="ouvert" x-cloak
+                 x-on:ouvrir-modale.window="ouvert = $event.detail === 'prolonger-vote'" x-on:keydown.escape.window="ouvert = false" x-on:click.self="ouvert = false">
+                <form method="POST" action="{{ route('scrutins.prolonger-vote', $scrutin) }}" class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-prolonger-vote">
+                    @csrf
+                    <div class="modale__entete">
+                        <span class="pastille-icone"><i data-lucide="clock-plus"></i></span>
+                        <div>
+                            <h2 id="titre-prolonger-vote">Prolonger le vote de « {{ $scrutin->libelle }} »</h2>
+                            <p>Fermeture prévue le {{ $scrutin->date_heure_fermeture->timezone($fuseau)->format('d/m/Y à H:i') }}. Le vote continue jusqu’à la nouvelle heure ; la prolongation est tracée au journal.</p>
+                        </div>
+                        <button type="button" class="icone-bouton modale__fermer" aria-label="Fermer" x-on:click="ouvert = false"><i data-lucide="x"></i></button>
+                    </div>
+                    <div class="modale__corps formulaire">
+                        <div class="formulaire__groupe">
+                            <label class="libelle" for="prolongation">Nouvelle fermeture <span class="requis">*</span></label>
+                            <input id="prolongation" name="prolongation" type="datetime-local" class="champ" max="{{ $prolongation['max'] }}" value="{{ old('prolongation', $prolongation['proposee']) }}" required>
+                            @error('prolongation')<p class="erreur-champ">{{ $message }}</p>@enderror
+                        </div>
+                        <p class="aide">Heure du Bénin, au plus tard le dernier jour de la phase.</p>
+                    </div>
+                    <div class="modale__pied">
+                        <button type="button" class="btn btn-secondaire" x-on:click="ouvert = false">Annuler</button>
+                        <button type="submit" class="btn btn-primaire"><i data-lucide="clock-plus"></i>Prolonger le vote</button>
                     </div>
                 </form>
             </div>

@@ -20,6 +20,7 @@ Ce module calcule les résultats à la clôture du scrutin et organise la qualif
 - [x] Action `DepouillerScrutin` : contrôle de la chaîne des bulletins (R44) et de sa cohérence avec l'émargement, voix, pourcentage des exprimés, rang partagé en cas d'égalité, lauréates selon le nombre de qualifiées de la phase, quorum (R47, R48, R50, R52)
 - [x] Égalité à la limite des places qualificatives signalée et action `TrancherEgalite` : décision motivée du comité, portée au procès-verbal ; dans une phase en un scrutin par département ou par structure suivie d'une autre phase, toutes les ex-æquo sont lauréates et qualifiées, sans départage (R49)
 - [x] Action `ProlongerScrutin` quand le quorum n'est pas atteint (R50)
+- [x] Actions `ProlongerVote` et `ProlongerVoteDeLaPhase` : le comité repousse la fermeture d'un scrutin en cours de vote, ou de tous ceux de la phase, dans les dates de la phase, avec une trace au journal (R39, R50)
 - [x] Action `ValiderResultats` : numéro du procès-verbal (`PV-2026-P1-001`) et job `GenererFichierProcesVerbal` (PDF) (R51)
 - [x] Action `PublierResultats` : après génération du procès-verbal ; les lauréates publiées sont reprises en phase suivante (R52, R54)
 - [x] Femmes modèles du Trésor, lauréates de la dernière phase (`Edition::femmesModeles()`), et palmarès de l'édition (`EtablirPalmares`) (R53)

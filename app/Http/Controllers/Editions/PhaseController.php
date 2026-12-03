@@ -7,6 +7,7 @@ use App\Actions\Editions\OuvrirPhase;
 use App\Actions\Editions\ParametrerPhase;
 use App\Actions\Scrutins\ArreterListes;
 use App\Actions\Scrutins\PlanifierScrutinsDeLaPhase;
+use App\Actions\Scrutins\ProlongerVoteDeLaPhase;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Scrutins\ScrutinController;
 use App\Models\Phase;
@@ -74,6 +75,27 @@ class PhaseController extends Controller
         );
 
         return $this->retour($phase, "{$nombre} scrutin(s) planifié(s) : chacun reste modifiable depuis sa fiche.");
+    }
+
+    /**
+     * Repousse la fermeture des scrutins en cours de vote de la phase, saisie à l'heure du Bénin (R39, R50).
+     */
+    public function prolongerVote(Request $request, Phase $phase, ProlongerVoteDeLaPhase $prolonger): RedirectResponse
+    {
+        $donnees = $request->validate(
+            ['prolongation' => ['required', 'date_format:Y-m-d\TH:i']],
+            ['required' => 'Indiquez la nouvelle heure de fermeture.', 'date_format' => 'Date et heure invalides.'],
+        );
+        $fermeture = Carbon::createFromFormat('Y-m-d\TH:i', $donnees['prolongation'], ScrutinController::FUSEAU);
+
+        try {
+            $nombre = $prolonger->handle($phase, $fermeture->copy()->utc());
+        } catch (ValidationException $exception) {
+            return redirect()->route('editions.show', [$phase->edition, 'phase' => $phase->numero])
+                ->withErrors(['prolongation' => $exception->validator->errors()->first()])->withInput();
+        }
+
+        return $this->retour($phase, "Vote prolongé jusqu’au {$fermeture->format('d/m/Y à H:i')} pour {$nombre} scrutin(s).");
     }
 
     private function retour(Phase $phase, string $message): RedirectResponse

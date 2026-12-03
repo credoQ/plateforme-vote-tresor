@@ -118,6 +118,8 @@
                                     <button type="button" class="btn btn-secondaire" data-ouvrir="modale-lancer"><i data-lucide="rocket"></i>Lancer l’édition</button>
                                 @endif
                                 <button type="button" @class(['btn', 'btn-primaire' => $tache['courante'], 'btn-secondaire' => ! $tache['courante']]) data-ouvrir="modale-ouvrir-{{ $phase->id }}" @disabled(! $tache['actionPossible'])><i data-lucide="play"></i>{{ $tache['libelleAction'] }}</button>
+                            @elseif ($tache['action'] === 'prolonger')
+                                <button type="button" class="btn btn-secondaire" x-data x-on:click="$dispatch('ouvrir-modale', 'prolonger-vote')"><i data-lucide="clock-plus"></i>{{ $tache['libelleAction'] }}</button>
                             @elseif ($tache['action'] === 'cloturer')
                                 <button type="button" @class(['btn', 'btn-primaire' => $tache['courante'], 'btn-secondaire' => ! $tache['courante']]) data-ouvrir="modale-cloturer-{{ $phase->id }}" @disabled(! $tache['actionPossible'])><i data-lucide="flag"></i>{{ $tache['libelleAction'] }}</button>
                             @elseif ($tache['faite'])
@@ -211,6 +213,34 @@
                     <div class="modale__pied">
                         <button type="button" class="btn btn-secondaire" x-on:click="ouvert = false">Annuler</button>
                         <button type="submit" class="btn btn-primaire"><i data-lucide="calendar-check"></i>Planifier les scrutins</button>
+                    </div>
+                </form>
+            </div>
+        @endif
+        @if ($phase && $prolongationPhase)
+            <div class="voile" x-data="{ ouvert: @js($errors->has('prolongation')) }" x-show="ouvert" x-cloak
+                 x-on:ouvrir-modale.window="ouvert = $event.detail === 'prolonger-vote'" x-on:keydown.escape.window="ouvert = false" x-on:click.self="ouvert = false">
+                <form method="POST" action="{{ route('phases.prolonger-vote', $phase) }}" class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-prolonger-vote">
+                    @csrf
+                    <div class="modale__entete">
+                        <span class="pastille-icone"><i data-lucide="clock-plus"></i></span>
+                        <div>
+                            <h2 id="titre-prolonger-vote">Prolonger le vote de la {{ $phase->libelle }}</h2>
+                            <p>{{ $prolongationPhase['ouverts'] }} scrutin(s) en cours de vote, fermeture prévue au plus tard le {{ $prolongationPhase['fermeture'] }}. Ceux qui ferment avant la nouvelle heure sont prolongés jusqu’à elle ; la prolongation est tracée au journal.</p>
+                        </div>
+                        <button type="button" class="icone-bouton modale__fermer" aria-label="Fermer" x-on:click="ouvert = false"><i data-lucide="x"></i></button>
+                    </div>
+                    <div class="modale__corps formulaire">
+                        <div class="formulaire__groupe">
+                            <label class="libelle" for="phase-prolongation">Nouvelle fermeture <span class="requis">*</span></label>
+                            <input id="phase-prolongation" name="prolongation" type="datetime-local" class="champ" max="{{ $prolongationPhase['max'] }}" value="{{ old('prolongation', $prolongationPhase['proposee']) }}" required>
+                            @error('prolongation')<p class="erreur-champ">{{ $message }}</p>@enderror
+                        </div>
+                        <p class="aide">Heure du Bénin, au plus tard le dernier jour de la phase.</p>
+                    </div>
+                    <div class="modale__pied">
+                        <button type="button" class="btn btn-secondaire" x-on:click="ouvert = false">Annuler</button>
+                        <button type="submit" class="btn btn-primaire"><i data-lucide="clock-plus"></i>Prolonger le vote</button>
                     </div>
                 </form>
             </div>

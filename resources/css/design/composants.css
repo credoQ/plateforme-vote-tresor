@@ -90,6 +90,14 @@
   .menu-profil__deconnexion { background: var(--tr-erreur-50); color: var(--tr-erreur-700); font-weight: 600; }
   .menu-profil__deconnexion svg { color: currentColor; }
   .menu-profil__deconnexion:hover { background: var(--tr-erreur-100); }
+  /* menu déroulant de documents (x-menu-documents) : bouton secondaire, liste de liens sous le bouton, alignée à droite */
+  .menu-deroulant { position: relative; display: inline-flex; }
+  .menu-deroulant__chevron { transition: rotate .15s; }
+  [aria-expanded="true"] .menu-deroulant__chevron { rotate: 180deg; }
+  .menu-deroulant__panneau { position: absolute; z-index: 40; top: calc(100% + 6px); right: 0; min-width: 240px; display: grid; gap: 2px; padding: 6px; background: var(--tr-surface); border: 1px solid var(--tr-bordure); border-radius: var(--tr-rayon-carte); box-shadow: var(--tr-ombre-3); }
+  .menu-deroulant__lien { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: var(--tr-rayon); color: var(--tr-texte); font: 500 14px var(--tr-police); text-decoration: none; white-space: nowrap; }
+  .menu-deroulant__lien svg { width: 16px; height: 16px; flex: none; color: var(--tr-texte-2); }
+  .menu-deroulant__lien:hover, .menu-deroulant__lien:focus-visible { background: var(--tr-surface-2); }
   /* Indicateur « Mes exports » de l'en-tête : roue pendant une préparation, point quand une archive attend. */
   .menu-exports { position: relative; }
   .menu-exports .icone-bouton .roue { width: 16px; height: 16px; color: var(--tr-primaire); }

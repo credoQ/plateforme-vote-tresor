@@ -15,6 +15,8 @@ use App\Models\Scrutin;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -25,6 +27,8 @@ use InvalidArgumentException;
  *   sans scrutin (aucune femme en service, R22) ;
  * - candidates : la liste des candidates de chaque scrutin ;
  * - procès-verbaux : le procès-verbal généré de chaque scrutin validé ou publié (R51) ;
+ * - résultats provisoires : l'état des résultats de chaque scrutin dépouillé, pas encore publié, validé ou non (R46,
+ *   R51) ;
  * - résultats définitifs : l'état des résultats de chaque scrutin publié (R54).
  *
  * Un PDF de scrutin porte le QR code de vérification en ligne. L'archive se prépare en file d'attente, par paquets,
@@ -39,6 +43,7 @@ class ArchiverDocumentsDePhase
         Export::LISTES => 'Listes électorales',
         Export::CANDIDATES => 'Candidates',
         Export::PROCES_VERBAUX => 'Procès-verbaux',
+        Export::RESULTATS_PROVISOIRES => 'Résultats provisoires',
         Export::RESULTATS => 'Résultats définitifs',
     ];
 
@@ -51,6 +56,7 @@ class ArchiverDocumentsDePhase
         Export::LISTES => 'listes-electorales',
         Export::CANDIDATES => 'candidates',
         Export::PROCES_VERBAUX => 'proces-verbaux',
+        Export::RESULTATS_PROVISOIRES => 'resultats-provisoires',
         Export::RESULTATS => 'resultats-definitifs',
     ];
 
@@ -63,6 +69,7 @@ class ArchiverDocumentsDePhase
         Export::LISTES => 'Les scrutins de la phase ne sont pas encore générés.',
         Export::CANDIDATES => 'Les scrutins de la phase ne sont pas encore générés.',
         Export::PROCES_VERBAUX => 'Aucun procès-verbal n’est encore généré pour cette phase : validez d’abord des résultats.',
+        Export::RESULTATS_PROVISOIRES => 'Aucun scrutin de la phase n’est dépouillé sans être encore publié.',
         Export::RESULTATS => 'Aucun résultat n’est encore publié pour cette phase.',
     ];
 
@@ -109,7 +116,8 @@ class ArchiverDocumentsDePhase
 
     /**
      * Nombre de scrutins couverts par chaque archive, pour ne proposer que celles qui ont du contenu : les scrutins
-     * générés pour les listes et les candidates, les procès-verbaux générés, les scrutins publiés.
+     * générés pour les listes et les candidates, les procès-verbaux générés, les scrutins dépouillés non publiés, les
+     * scrutins publiés.
      *
      * @return array<string, int>
      */
@@ -124,6 +132,7 @@ class ArchiverDocumentsDePhase
                 ->whereIn('statut', [StatutScrutin::ResultatsValides->value, StatutScrutin::ResultatsPublies->value])
                 ->whereHas('procesVerbal', fn ($pv) => $pv->whereNotNull('fichier'))
                 ->count(),
+            Export::RESULTATS_PROVISOIRES => $this->depouillesNonPublies($phase->scrutins())->count(),
             Export::RESULTATS => $phase->scrutins()->where('statut', StatutScrutin::ResultatsPublies->value)->count(),
         ];
     }
@@ -180,6 +189,7 @@ class ArchiverDocumentsDePhase
             ->when($type === Export::PROCES_VERBAUX, fn ($q) => $q
                 ->whereIn('statut', [StatutScrutin::ResultatsValides->value, StatutScrutin::ResultatsPublies->value])
                 ->whereHas('procesVerbal', fn ($pv) => $pv->whereNotNull('fichier')))
+            ->when($type === Export::RESULTATS_PROVISOIRES, fn ($q) => $this->depouillesNonPublies($q))
             ->when($type === Export::RESULTATS, fn ($q) => $q->where('statut', StatutScrutin::ResultatsPublies->value))
             ->orderBy('code')
             ->get(['id', 'code', 'libelle']);
@@ -228,7 +238,7 @@ class ArchiverDocumentsDePhase
             return Storage::disk('local')->get($scrutin->procesVerbal()->sole()->fichier);
         }
 
-        if ($type === Export::RESULTATS) {
+        if (in_array($type, [Export::RESULTATS, Export::RESULTATS_PROVISOIRES], true)) {
             $scrutin->load(['phase.edition', 'poleElectoral', 'procesVerbal']);
 
             return Pdf::loadView('exports.etat-resultats', [
@@ -243,6 +253,16 @@ class ArchiverDocumentsDePhase
         $verification = $this->lien->export($type === Export::LISTES ? 'liste' : 'candidates', $scrutin, $this->lignesExport->empreinte($lignes), count($lignes), $edition);
 
         return $this->tableauPdf->handle($type === Export::LISTES ? 'Liste électorale' : 'Liste des candidates', $phase->libelle.' · '.$scrutin->libelle, $entete, $lignes, $edition, $editePar, $verification);
+    }
+
+    /**
+     * Scrutins dépouillés (procès-verbal créé au dépouillement) dont les résultats ne sont pas encore publiés.
+     */
+    private function depouillesNonPublies(Builder|HasMany $requete): Builder|HasMany
+    {
+        return $requete
+            ->whereIn('statut', [StatutScrutin::Clos->value, StatutScrutin::ResultatsValides->value])
+            ->whereHas('procesVerbal');
     }
 
     private function nomDeFichier(string $nom): string

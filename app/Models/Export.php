@@ -34,6 +34,8 @@ class Export extends Model
 
     public const RESULTATS = 'resultats';
 
+    public const RESULTATS_PROVISOIRES = 'resultats-provisoires';
+
     /**
      * Délai de téléchargement d'une archive prête.
      */

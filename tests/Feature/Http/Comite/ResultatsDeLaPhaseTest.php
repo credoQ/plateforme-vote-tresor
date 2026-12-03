@@ -9,6 +9,7 @@ use App\Actions\Scrutins\ArreterListes;
 use App\Actions\Scrutins\FermerScrutin;
 use App\Actions\Scrutins\GenererScrutins;
 use App\Actions\Scrutins\OuvrirScrutin;
+use App\Actions\Suivi\ArchiverDocumentsDePhase;
 use App\Actions\Vote\DeposerBulletin;
 use App\Enums\Acces\CodeRole;
 use App\Enums\Editions\StatutPhase;
@@ -149,15 +150,19 @@ class ResultatsDeLaPhaseTest extends TestCase
     }
 
     /**
-     * R51, R54 : archives de la phase : les procès-verbaux générés, puis les résultats définitifs des seuls scrutins
-     * publiés, un PDF par scrutin.
+     * R46, R51, R54 : archives de la phase : les résultats provisoires des scrutins dépouillés non publiés, les
+     * procès-verbaux générés, puis les résultats définitifs des seuls scrutins publiés, un PDF par scrutin.
      */
     public function test_r54_archive_les_proces_verbaux_et_les_resultats_definitifs(): void
     {
         $this->actingAs($this->comite);
         Livewire::test(ArchivesDePhase::class, ['phase' => $this->phase])
-            ->assertSee('Listes électorales')->assertDontSee('Procès-verbaux')->assertDontSee('Résultats définitifs')
-            ->call('preparer', Export::PROCES_VERBAUX)->assertDispatched('erreur');
+            ->assertSee('Archives ZIP')->assertSee('Listes électorales')->assertSee('Résultats provisoires')
+            ->assertDontSee('Procès-verbaux')->assertDontSee('Résultats définitifs')
+            ->call('preparer', Export::PROCES_VERBAUX)->assertDispatched('erreur')
+            ->call('preparer', Export::RESULTATS_PROVISOIRES)->assertSee('archive prête, 2 document(s)');
+        $provisoires = Export::where('type', Export::RESULTATS_PROVISOIRES)->sole();
+        $this->assertCount(2, $this->contenuDuZip($this->get(route('exports.telecharger', $provisoires))->assertOk()->assertDownload('resultats-provisoires-phase-1-primaires-2026.zip')));
 
         $lot = app(TraiterResultatsEnLot::class);
         $lot->valider($this->phase, [$this->departement->id, $this->structure->id], $this->comite);
@@ -169,6 +174,7 @@ class ResultatsDeLaPhaseTest extends TestCase
         $this->assertCount(2, $this->contenuDuZip($this->get(route('exports.telecharger', $pv))->assertOk()->assertDownload('proces-verbaux-phase-1-primaires-2026.zip')));
 
         Livewire::test(ArchivesDePhase::class, ['phase' => $this->phase])->call('preparer', Export::RESULTATS)->assertSee('archive prête, 1 document(s)');
+        $this->assertSame(1, app(ArchiverDocumentsDePhase::class)->disponibles($this->phase)[Export::RESULTATS_PROVISOIRES], 'Validé mais pas publié : encore provisoire.');
         $resultats = Export::where('type', Export::RESULTATS)->sole();
         $fichiers = $this->contenuDuZip($this->get(route('exports.telecharger', $resultats))->assertOk()->assertDownload('resultats-definitifs-phase-1-primaires-2026.zip'));
         $this->assertCount(1, $fichiers);

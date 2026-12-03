@@ -2,13 +2,18 @@
 <section class="documents-phase" aria-labelledby="documents-phase-{{ $this->phase->id }}" @if ($this->enCours) wire:poll.3s @endif>
     <div class="documents-phase__entete">
         <h3 id="documents-phase-{{ $this->phase->id }}">Documents de la phase</h3>
-        <div class="documents-phase__actions">
-            @foreach ($this->proposees as $type => $libelle)
-                <button type="button" class="btn btn-secondaire btn--sm" wire:click="preparer('{{ $type }}')" wire:loading.attr="disabled" wire:target="preparer" @disabled($this->archives[$type]?->enCours())>
-                    <i data-lucide="folder-archive"></i>{{ $libelle }} (ZIP, un PDF par scrutin)
-                </button>
-            @endforeach
-        </div>
+        @if ($this->proposees !== [])
+            <div class="documents-phase__actions">
+                <x-menu-documents libelle="Archives ZIP" icone="folder-archive" petit>
+                    @foreach ($this->proposees as $type => $libelle)
+                        <button type="button" class="menu-deroulant__lien" role="menuitem" wire:click="preparer('{{ $type }}')" wire:loading.attr="disabled" wire:target="preparer" @disabled($this->archives[$type]?->enCours())>
+                            <i data-lucide="folder-archive"></i>{{ $libelle }}
+                        </button>
+                    @endforeach
+                    <span class="menu-deroulant__note">Un PDF par scrutin, préparé en arrière-plan</span>
+                </x-menu-documents>
+            </div>
+        @endif
     </div>
     @if ($this->proposees === [])
         <p class="aide">Disponible une fois les scrutins de la phase générés.</p>

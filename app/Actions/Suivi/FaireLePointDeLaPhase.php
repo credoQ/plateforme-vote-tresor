@@ -18,18 +18,21 @@ use Illuminate\Support\Facades\DB;
  *   les résultats ne sont pas publiés (R46, R54).
  * - Points d'attention : les scrutins à départager, avec les candidates ex æquo et leurs voix (R49), et les scrutins
  *   au vote terminé sans aucun votant.
+ * - Version détaillée, à la demande : la participation de chaque scrutin par structure d'inscription, les structures
+ *   au plus fort taux d'abord.
  */
 class FaireLePointDeLaPhase
 {
     /**
-     * @return array{libelle: string, statut: string, debut: string|null, fin: string|null, inscrits: int, votants: int, taux: float, termines: int, scrutins: list<array{code: string, libelle: string, statut: string, inscrits: int, votants: int, taux: float, quorum: bool|null, laureates: list<string>, provisoire: bool, aDepartager: bool, sansVotant: bool, aucuneLaureate: bool}>, attention: array{visible: bool, egalites: list<array{code: string, libelle: string, voix: int|null, candidates: list<string>}>, sansVotant: list<array{code: string, libelle: string, inscrits: int}>}}
+     * @return array{libelle: string, statut: string, debut: string|null, fin: string|null, inscrits: int, votants: int, taux: float, termines: int, scrutins: list<array{code: string, libelle: string, statut: string, inscrits: int, votants: int, taux: float, quorum: bool|null, laureates: list<string>, provisoire: bool, aDepartager: bool, sansVotant: bool, aucuneLaureate: bool, structures: list<array{code: string, libelle: string, inscrits: int, votants: int, taux: float}>}>, attention: array{visible: bool, egalites: list<array{code: string, libelle: string, voix: int|null, candidates: list<string>}>, sansVotant: list<array{code: string, libelle: string, inscrits: int}>}}
      */
-    public function handle(Phase $phase): array
+    public function handle(Phase $phase, bool $parStructure = false): array
     {
         $scrutins = $phase->scrutins()->with(['procesVerbal', 'laureates.agent'])->orderBy('code')->get();
         $comptages = $this->comptages($scrutins->pluck('id')->all());
+        $structures = $parStructure ? $this->parStructure($scrutins->pluck('id')->all()) : [];
 
-        $lignes = $scrutins->map(function (Scrutin $scrutin) use ($comptages): array {
+        $lignes = $scrutins->map(function (Scrutin $scrutin) use ($comptages, $structures): array {
             ['inscrits' => $inscrits, 'votants' => $votants] = $comptages[$scrutin->id] ?? ['inscrits' => 0, 'votants' => 0];
             $taux = $this->taux($votants, $inscrits);
             $depouille = $scrutin->procesVerbal !== null;
@@ -47,6 +50,7 @@ class FaireLePointDeLaPhase
                 'aDepartager' => (bool) $scrutin->procesVerbal?->egalite_a_departager,
                 'sansVotant' => $depouille && $votants === 0,
                 'aucuneLaureate' => $depouille && $scrutin->laureates->isEmpty() && ! $scrutin->procesVerbal->egalite_a_departager,
+                'structures' => $structures[$scrutin->id] ?? [],
             ];
         });
 
@@ -116,6 +120,36 @@ class FaireLePointDeLaPhase
             ->selectRaw('scrutin_id, count(*) as inscrits, count(*) filter (where a_vote) as votants')
             ->get()
             ->mapWithKeys(fn (object $l): array => [(int) $l->scrutin_id => ['inscrits' => (int) $l->inscrits, 'votants' => (int) $l->votants]])
+            ->all();
+    }
+
+    /**
+     * Inscrits et votants de chaque scrutin par structure d'inscription, en une requête ; dans chaque scrutin, les
+     * structures au plus fort taux d'abord.
+     *
+     * @param  list<int>  $scrutins
+     * @return array<int, list<array{code: string, libelle: string, inscrits: int, votants: int, taux: float}>>
+     */
+    private function parStructure(array $scrutins): array
+    {
+        return DB::table('inscriptions')
+            ->join('structures', 'structures.id', '=', 'inscriptions.structure_id')
+            ->whereIn('inscriptions.scrutin_id', $scrutins)
+            ->groupBy('inscriptions.scrutin_id', 'structures.id', 'structures.code', 'structures.libelle')
+            ->selectRaw('inscriptions.scrutin_id, structures.code, structures.libelle, count(*) as inscrits, count(*) filter (where inscriptions.a_vote) as votants')
+            ->get()
+            ->groupBy('scrutin_id')
+            ->map(fn (Collection $lignes): array => $lignes
+                ->map(fn (object $l): array => [
+                    'code' => (string) $l->code,
+                    'libelle' => (string) $l->libelle,
+                    'inscrits' => (int) $l->inscrits,
+                    'votants' => (int) $l->votants,
+                    'taux' => $this->taux((int) $l->votants, (int) $l->inscrits),
+                ])
+                ->sortBy([['taux', 'desc'], ['code', 'asc']])
+                ->values()
+                ->all())
             ->all();
     }
 

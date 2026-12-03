@@ -65,6 +65,10 @@
                         <button class="btn btn-danger">Danger</button>
                         <button class="btn btn-discret"><i data-lucide="rotate-ccw"></i>Discret</button>
                         <button class="btn btn-primaire" disabled>Désactivé</button>
+                        <x-menu-documents>
+                            <a href="#" class="menu-deroulant__lien" role="menuitem"><i data-lucide="file-chart-column"></i>Point sur la phase</a>
+                            <a href="#" class="menu-deroulant__lien" role="menuitem"><i data-lucide="building-2"></i>Point par structure</a>
+                        </x-menu-documents>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap">
                         <span class="badge badge--primaire">Ouvert</span><span class="badge badge--succes">Clôturé</span><span class="badge badge--attente">À départager</span>

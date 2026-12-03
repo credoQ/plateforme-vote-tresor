@@ -140,16 +140,18 @@ class ExportController extends Controller
      */
     public function pointPhase(Request $request, Phase $phase, FaireLePointDeLaPhase $point): Response
     {
+        $parStructure = $request->boolean('structures');
         $pdf = Pdf::loadView('exports.point-phase', [
             'edition' => $phase->edition,
-            'point' => $point->handle($phase),
+            'point' => $point->handle($phase, $parStructure),
+            'parStructure' => $parStructure,
             'editeLe' => now(),
             'editePar' => $request->user()->name,
         ])->setPaper('a4')->setOption('isFontSubsettingEnabled', true)->output();
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.Str::slug("point-{$phase->edition->annee}-phase-{$phase->numero}").'.pdf"',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug("point-{$phase->edition->annee}-phase-{$phase->numero}".($parStructure ? '-par-structure' : '')).'.pdf"',
         ]);
     }
 

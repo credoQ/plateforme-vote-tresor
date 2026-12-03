@@ -30,11 +30,13 @@
             @endif
             @if ($edition)
                 @can('observer')
-                    <a href="{{ route('exports.point-edition', $edition) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-chart-column"></i>Point sur l’édition</a>
-                    @if ($phaseAffichee)
-                        <a href="{{ route('exports.point-phase', $phaseAffichee) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-chart-column"></i>Point sur la phase</a>
-                        <a href="{{ route('exports.point-phase', [$phaseAffichee, 'structures' => 1]) }}" class="btn btn-secondaire btn--sm"><i data-lucide="building-2"></i>Point par structure</a>
-                    @endif
+                    <x-menu-documents libelle="Points" petit>
+                        <a href="{{ route('exports.point-edition', $edition) }}" class="menu-deroulant__lien" role="menuitem"><i data-lucide="file-chart-column"></i>Point sur l’édition</a>
+                        @if ($phaseAffichee)
+                            <a href="{{ route('exports.point-phase', $phaseAffichee) }}" class="menu-deroulant__lien" role="menuitem"><i data-lucide="file-chart-column"></i>Point sur la phase</a>
+                            <a href="{{ route('exports.point-phase', [$phaseAffichee, 'structures' => 1]) }}" class="menu-deroulant__lien" role="menuitem"><i data-lucide="building-2"></i>Point par structure</a>
+                        @endif
+                    </x-menu-documents>
                 @endcan
             @endif
         </div>

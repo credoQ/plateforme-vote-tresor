@@ -7,6 +7,7 @@
         <div class="titre-page__actions">
             <a wire:navigate href="{{ route('editions.show', [$phase->edition, 'phase' => $phase->numero]) }}" class="btn btn-tertiaire"><i data-lucide="arrow-left"></i>Retour à l’édition</a>
             <a href="{{ route('exports.point-phase', $phase) }}" class="btn btn-secondaire"><i data-lucide="file-chart-column"></i>Point sur la phase</a>
+            <a href="{{ route('exports.point-phase', [$phase, 'structures' => 1]) }}" class="btn btn-secondaire"><i data-lucide="building-2"></i>Point par structure</a>
             @if ($qualifieesDisponibles)
                 <a href="{{ route('exports.qualifiees', $phase) }}" class="btn btn-secondaire"><i data-lucide="award"></i>Lauréates qualifiées</a>
             @endif

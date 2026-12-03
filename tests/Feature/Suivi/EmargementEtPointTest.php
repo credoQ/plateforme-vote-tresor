@@ -254,6 +254,17 @@ class EmargementEtPointTest extends TestCase
         $this->assertSame(1, $attention['egalites'][0]['voix']);
         $this->assertEqualsCanonicalizing([$this->votante->nomComplet(), $rivale->agent->nomComplet()], $attention['egalites'][0]['candidates']);
         $this->assertSame(['DEP-ATL', 'STR-DIA'], array_column($donnees['point']['scrutins'], 'code'), 'Classés par taux décroissant.');
+        $this->assertSame([], $donnees['point']['scrutins'][0]['structures'], 'Sans détail par structure par défaut.');
+
+        $this->get(route('exports.point-phase', [$phase, 'structures' => 1]))->assertOk()->assertDownload('point-2026-phase-1-par-structure.pdf');
+        $this->assertTrue($donnees['parStructure']);
+        foreach ($donnees['point']['scrutins'] as $scrutin) {
+            $this->assertNotEmpty($scrutin['structures']);
+            $this->assertSame($scrutin['inscrits'], array_sum(array_column($scrutin['structures'], 'inscrits')), 'Chaque inscrit compté dans sa structure.');
+            $this->assertSame($scrutin['votants'], array_sum(array_column($scrutin['structures'], 'votants')));
+            $taux = array_column($scrutin['structures'], 'taux');
+            $this->assertSame($taux, collect($taux)->sortDesc()->values()->all(), 'Structures au plus fort taux d’abord.');
+        }
 
         $pointFocal = User::factory()->pointFocalDe(Structure::where('code', 'DIA')->firstOrFail())->create();
         $this->actingAs($pointFocal)->get(route('exports.point-phase', $phase))->assertForbidden();

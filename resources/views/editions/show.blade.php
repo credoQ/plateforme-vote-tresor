@@ -57,6 +57,7 @@
                             <a wire:navigate href="{{ route('phases.resultats', $phase) }}" class="btn btn-secondaire btn--sm"><i data-lucide="trophy"></i>Résultats de la phase</a>
                         @endif
                         <a href="{{ route('exports.point-phase', $phase) }}" class="btn btn-secondaire btn--sm"><i data-lucide="file-chart-column"></i>Point sur la phase</a>
+                        <a href="{{ route('exports.point-phase', [$phase, 'structures' => 1]) }}" class="btn btn-secondaire btn--sm"><i data-lucide="building-2"></i>Point par structure</a>
                         @if ($phaseAUneSuite && $phase->scrutins_publies_count > 0)
                             <a href="{{ route('exports.qualifiees', $phase) }}" class="btn btn-secondaire btn--sm"><i data-lucide="award"></i>Lauréates qualifiées</a>
                         @endif

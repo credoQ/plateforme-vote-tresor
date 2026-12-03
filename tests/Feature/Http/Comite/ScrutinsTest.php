@@ -4,6 +4,8 @@ namespace Tests\Feature\Http\Comite;
 
 use App\Actions\Scrutins\GenererScrutins;
 use App\Enums\Acces\CodeRole;
+use App\Enums\Audit\ActionAuditee;
+use App\Enums\Editions\StatutPhase;
 use App\Enums\Scrutins\OrigineCandidate;
 use App\Enums\Scrutins\StatutCandidate;
 use App\Enums\Scrutins\StatutScrutin;
@@ -227,6 +229,72 @@ class ScrutinsTest extends TestCase
         $this->post(route('nominations.store', $scrutin), ['matricules' => [$this->femmeDia->matricule, $seconde->matricule], 'reference_nomination' => 'PV du CODIR du 25/11/2026'])
             ->assertSessionHas('succes', '2 candidates sont nominées.');
         $this->assertSame(2, $scrutin->candidates()->count());
+    }
+
+    /**
+     * R39, R50 : le comité prolonge le vote d'un scrutin ouvert, à l'heure du Bénin, avec une trace au journal ; une
+     * heure antérieure ou après la fin de la phase est refusée.
+     */
+    public function test_r50_le_comite_prolonge_le_vote_d_un_scrutin_ouvert(): void
+    {
+        $scrutin = $this->scrutinOuvert();
+
+        $this->actingAs($this->comite)->get(route('scrutins.show', $scrutin))->assertOk()
+            ->assertSee('Prolonger le vote')->assertSee('2026-11-18T18:00');
+
+        $this->post(route('scrutins.prolonger-vote', $scrutin), ['prolongation' => '2026-11-18T18:00'])
+            ->assertSessionHasNoErrors()->assertSessionHas('succes', 'Le vote est prolongé jusqu’au 18/11/2026 à 18:00.');
+        $this->assertSame('2026-11-18 17:00:00', $scrutin->fresh()->date_heure_fermeture->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame(StatutScrutin::Ouvert, $scrutin->fresh()->statut);
+        $this->assertDatabaseHas('journal_audit', ['action' => ActionAuditee::ScrutinProlonge->value]);
+
+        $this->post(route('scrutins.prolonger-vote', $scrutin), ['prolongation' => '2026-11-18T17:30'])
+            ->assertSessionHasErrors(['prolongation' => 'La nouvelle fermeture doit suivre la fermeture prévue, le 18/11/2026 à 18:00.']);
+        $this->post(route('scrutins.prolonger-vote', $scrutin), ['prolongation' => '2026-11-19T10:00'])
+            ->assertSessionHasErrors(['prolongation' => 'Le vote ne peut pas être prolongé au-delà de la fin de la phase, le 18/11/2026.']);
+        $this->assertSame('2026-11-18 17:00:00', $scrutin->fresh()->date_heure_fermeture->utc()->format('Y-m-d H:i:s'));
+    }
+
+    public function test_r50_un_scrutin_clos_ne_se_prolonge_pas_depuis_le_vote(): void
+    {
+        $scrutin = $this->scrutinOuvert();
+        $scrutin->update(['statut' => StatutScrutin::Clos]);
+
+        $this->actingAs($this->comite)->post(route('scrutins.prolonger-vote', $scrutin), ['prolongation' => '2026-11-18T18:00'])
+            ->assertSessionHasErrors(['prolongation' => 'Seul un scrutin dont le vote est en cours peut être prolongé.']);
+    }
+
+    /**
+     * R39, R50 : depuis la phase, les scrutins ouverts qui ferment avant la nouvelle heure sont prolongés ; un scrutin
+     * qui ferme déjà plus tard garde son heure.
+     */
+    public function test_r50_le_comite_prolonge_le_vote_de_toute_la_phase(): void
+    {
+        $scrutin = $this->scrutinOuvert();
+        $autre = Scrutin::where('code', '!=', 'STR-DIA')->firstOrFail();
+        $autre->update(['statut' => StatutScrutin::Ouvert, 'date_heure_ouverture' => '2026-11-18 08:00:00', 'date_heure_fermeture' => '2026-11-18 20:00:00']);
+
+        $this->actingAs($this->comite)->get(route('editions.show', $this->edition))->assertOk()->assertSee('Prolonger le vote');
+
+        $this->post(route('phases.prolonger-vote', $scrutin->phase), ['prolongation' => '2026-11-18T18:00'])
+            ->assertSessionHasNoErrors()->assertSessionHas('succes', 'Vote prolongé jusqu’au 18/11/2026 à 18:00 pour 1 scrutin(s).');
+        $this->assertSame('2026-11-18 17:00:00', $scrutin->fresh()->date_heure_fermeture->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-18 20:00:00', $autre->fresh()->date_heure_fermeture->utc()->format('Y-m-d H:i:s'));
+
+        $this->post(route('phases.prolonger-vote', $scrutin->phase), ['prolongation' => '2026-11-18T17:30'])
+            ->assertSessionHasErrors(['prolongation' => 'Aucun scrutin en cours de vote ne ferme avant cette heure.']);
+    }
+
+    /**
+     * Scrutin DIA en cours de vote : phase ouverte le 18/11/2026, fermeture prévue à 17 h (heure du Bénin).
+     */
+    private function scrutinOuvert(): Scrutin
+    {
+        $scrutin = $this->scrutinDia();
+        $scrutin->phase->update(['date_debut' => '2026-11-18', 'date_fin' => '2026-11-18', 'statut' => StatutPhase::Ouverte]);
+        $scrutin->update(['statut' => StatutScrutin::Ouvert, 'date_heure_ouverture' => '2026-11-18 08:00:00', 'date_heure_fermeture' => '2026-11-18 16:00:00']);
+
+        return $scrutin->fresh();
     }
 
     private function scrutinDia(): Scrutin

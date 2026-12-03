@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Scrutins;
 
 use App\Actions\Scrutins\GenererScrutins;
 use App\Actions\Scrutins\PlanifierScrutin;
+use App\Actions\Scrutins\ProlongerVote;
 use App\Actions\Scrutins\RouvrirListes;
 use App\Enums\Acces\CodeRole;
 use App\Enums\Scrutins\StatutScrutin;
@@ -69,7 +70,28 @@ class ScrutinController extends Controller
             'consignePlanification' => $scrutin->phase->date_debut === null
                 ? 'La phase n’est pas encore planifiée.'
                 : "Le vote se déroule pendant la {$scrutin->phase->libelle}, du {$scrutin->phase->date_debut->format('d/m/Y')} au {$scrutin->phase->date_fin->format('d/m/Y')}.",
+            'prolongation' => $this->prolongation($scrutin),
         ]);
+    }
+
+    /**
+     * Prolongation proposée pour un scrutin en cours de vote (R39, R50) : une heure après la fermeture prévue (ou
+     * après maintenant si elle est passée), au plus tard le dernier jour de la phase, à l'heure du Bénin.
+     *
+     * @return array{proposee: string, max: string|null}|null
+     */
+    private function prolongation(Scrutin $scrutin): ?array
+    {
+        if ($scrutin->statut !== StatutScrutin::Ouvert || $scrutin->date_heure_fermeture === null) {
+            return null;
+        }
+
+        $depart = $scrutin->date_heure_fermeture->isFuture() ? $scrutin->date_heure_fermeture : now()->toImmutable();
+
+        return [
+            'proposee' => $depart->addHour()->timezone(self::FUSEAU)->format('Y-m-d\TH:i'),
+            'max' => $scrutin->phase->date_fin?->format('Y-m-d').'T23:59',
+        ];
     }
 
     /**
@@ -159,6 +181,26 @@ class ScrutinController extends Controller
         );
 
         return redirect()->route('scrutins.show', $scrutin)->with('succes', 'Le scrutin est planifié.');
+    }
+
+    /**
+     * Repousse la fermeture d'un scrutin en cours de vote, saisie à l'heure du Bénin (R39, R50).
+     */
+    public function prolongerVote(Request $request, Scrutin $scrutin, ProlongerVote $prolonger): RedirectResponse
+    {
+        $donnees = $request->validate(
+            ['prolongation' => ['required', 'date_format:Y-m-d\TH:i']],
+            ['required' => 'Indiquez la nouvelle heure de fermeture.', 'date_format' => 'Date et heure invalides.'],
+        );
+
+        try {
+            $scrutin = $prolonger->handle($scrutin, Carbon::createFromFormat('Y-m-d\TH:i', $donnees['prolongation'], self::FUSEAU)->utc());
+        } catch (ValidationException $exception) {
+            return redirect()->route('scrutins.show', $scrutin)->withErrors(['prolongation' => $exception->validator->errors()->first()])->withInput();
+        }
+
+        return redirect()->route('scrutins.show', $scrutin)
+            ->with('succes', 'Le vote est prolongé jusqu’au '.$scrutin->date_heure_fermeture->timezone(self::FUSEAU)->format('d/m/Y à H:i').'.');
     }
 
     /**

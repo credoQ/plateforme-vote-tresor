@@ -14,6 +14,7 @@ use App\Models\Edition;
 use App\Models\Phase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
@@ -48,6 +49,7 @@ class EditionController extends Controller
             'scrutins as scrutins_publies_count' => fn ($s) => $s->where('statut', StatutScrutin::ResultatsPublies->value),
             'scrutins as scrutins_termines_count' => fn ($s) => $s->whereIn('statut', [StatutScrutin::ResultatsPublies->value, StatutScrutin::Annule->value]),
             'scrutins as scrutins_a_valider_count' => fn ($s) => $s->whereIn('statut', [StatutScrutin::Clos->value, StatutScrutin::ResultatsValides->value]),
+            'scrutins as scrutins_ouverts_count' => fn ($s) => $s->where('statut', StatutScrutin::Ouvert->value),
             'scrutins as scrutins_en_preparation_count' => fn ($s) => $s->where('statut', StatutScrutin::EnPreparation->value),
             'scrutins as scrutins_planifiables_count' => fn ($s) => $s->whereIn('statut', [StatutScrutin::EnPreparation->value, StatutScrutin::ListesArretees->value]),
             'scrutins as scrutins_non_planifies_count' => fn ($s) => $s->whereIn('statut', [StatutScrutin::EnPreparation->value, StatutScrutin::ListesArretees->value])->whereNull('date_heure_ouverture'),
@@ -66,6 +68,7 @@ class EditionController extends Controller
             'taches' => $phase === null ? [] : $this->tachesDeLaPhase($edition, $phase),
             'bornesPlanification' => $phase === null ? null : $this->bornesPlanification($edition, $phase),
             'planificationScrutins' => $phase?->date_debut === null ? null : $this->planificationScrutins($phase),
+            'prolongationPhase' => $phase !== null && $phase->scrutins_ouverts_count > 0 ? $this->prolongationPhase($phase) : null,
             'alertesOuverture' => $phase === null ? [] : array_values(array_filter(
                 app(SignalerOuverturesEnAttente::class)->handle($edition),
                 fn (array $alerte): bool => $alerte['phase']->is($phase),
@@ -171,10 +174,15 @@ class EditionController extends Controller
                     ? 'Chaque scrutin s’ouvrira ensuite automatiquement à sa date-heure d’ouverture.'
                     : 'Phase ouverte : chaque scrutin s’ouvre et se ferme à ses dates-heures.',
                 'faite' => ! $planifiee,
-                'action' => $planifiee && ! $editionClose ? 'ouvrir' : null,
-                'libelleAction' => 'Ouvrir la phase',
-                'actionPossible' => $blocages === [],
-                'motif' => $blocages === [] ? null : 'Avant d’ouvrir : '.mb_lcfirst(implode(' ', $blocages)),
+                // R39, R50 : une fois la phase ouverte, le vote en cours peut encore être prolongé.
+                'action' => match (true) {
+                    $planifiee && ! $editionClose => 'ouvrir',
+                    $phase->statut === StatutPhase::Ouverte && $phase->scrutins_ouverts_count > 0 => 'prolonger',
+                    default => null,
+                },
+                'libelleAction' => $planifiee ? 'Ouvrir la phase' : 'Prolonger le vote',
+                'actionPossible' => ! $planifiee || $blocages === [],
+                'motif' => ! $planifiee || $blocages === [] ? null : 'Avant d’ouvrir : '.mb_lcfirst(implode(' ', $blocages)),
                 'lancer' => $planifiee && $editionAlancer,
             ],
             [
@@ -211,6 +219,26 @@ class EditionController extends Controller
             'max' => $phase->date_fin->format('Y-m-d').'T23:59',
             'ouverture' => $planifie?->date_heure_ouverture->timezone($fuseau)->format('Y-m-d\TH:i') ?? $phase->date_debut->format('Y-m-d').'T08:00',
             'fermeture' => $planifie?->date_heure_fermeture->timezone($fuseau)->format('Y-m-d\TH:i') ?? $phase->date_fin->format('Y-m-d').'T18:00',
+        ];
+    }
+
+    /**
+     * Prolongation proposée pour les scrutins en cours de vote de la phase (R39, R50), à l'heure du Bénin : une heure
+     * après la dernière fermeture prévue (ou après maintenant si elle est passée), au plus tard le dernier jour de la phase.
+     *
+     * @return array{ouverts: int, fermeture: string, proposee: string, max: string|null}
+     */
+    private function prolongationPhase(Phase $phase): array
+    {
+        $fermeture = $phase->scrutins()->where('statut', StatutScrutin::Ouvert->value)->max('date_heure_fermeture');
+        $fermeture = Carbon::parse($fermeture, 'UTC');
+        $depart = $fermeture->isFuture() ? $fermeture : now();
+
+        return [
+            'ouverts' => (int) $phase->scrutins_ouverts_count,
+            'fermeture' => $fermeture->copy()->timezone(ScrutinController::FUSEAU)->format('d/m/Y à H:i'),
+            'proposee' => $depart->copy()->addHour()->timezone(ScrutinController::FUSEAU)->format('Y-m-d\TH:i'),
+            'max' => $phase->date_fin?->format('Y-m-d').'T23:59',
         ];
     }
 

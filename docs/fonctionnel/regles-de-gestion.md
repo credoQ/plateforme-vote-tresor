@@ -57,9 +57,10 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 
 - **R24** · La circonscription d’un scrutin est l’ensemble des structures qu’il couvre ; la liste électorale est constituée des agents électeurs affectés à ces structures :
   - scrutin départemental : la Trésorerie départementale et les Trésoreries communales du département ;
-  - scrutin de structure : la structure électorale (y compris ses services) ;
+  - scrutin de structure : la structure électorale (y compris ses services), dont chaque trésorerie ministérielle et l’ACD ;
   - scrutin du pôle départemental : toutes les Trésoreries départementales et Trésoreries communales ;
-  - scrutin du pôle structures : toutes les structures du pôle structures (y compris les TMIE et l’ACD) ;
+  - scrutin du pôle structures : toutes les structures du pôle structures ;
+  - scrutin du pôle TMIE et ACD : toutes les trésoreries ministérielles et l’ACD ;
   - scrutin de l’ensemble de la DGTCP : toutes les structures de la DGTCP.
 - **R25** · Un agent vote dans la circonscription de son poste d’affectation : les agents d’une structure centrale en poste dans une Trésorerie départementale (par exemple les antennes de la DIA) votent avec le département.
 - **R26** · Pour une phase donnée, un agent est inscrit sur au plus une liste électorale ; il vote donc au plus une fois par phase (il ne vote pas dans une phase où sa structure n’a pas de scrutin).
@@ -83,7 +84,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 
 ## Vote
 
-- **R39** · Le vote est électronique et n’est possible que pendant la période d’ouverture du scrutin.
+- **R39** · Le vote est électronique et n’est possible que pendant la période d’ouverture du scrutin. Les scrutins s’ouvrent et se ferment automatiquement à leur date-heure ; le comité peut repousser la fermeture d’un scrutin en cours de vote, ou de tous ceux d’une phase, au plus tard le dernier jour de la phase, et chaque prolongation est tracée.
 - **R40** · Un électeur ne vote qu’une seule fois par scrutin et uniquement dans le scrutin où il est inscrit ; le vote est définitif et ne peut être modifié.
 - **R41** · Le scrutin est uninominal à un tour : l’électeur choisit une seule candidate. Le vote blanc est paramétrable par édition.
 - **R42** · L’authentification se fait sans mot de passe : l’agent saisit son matricule et reçoit par e-mail un code à usage unique (OTP), valable 10 minutes, qu’il saisit pour se connecter. Le compte doit avoir une adresse e-mail (celle du compte ou de la fiche agent).
@@ -107,7 +108,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 
 ## Sécurité et traçabilité
 
-- **R56** · Toutes les opérations sensibles (demande de code et connexion, gestion des comptes, des structures et des agents, import des agents, ajout et retrait dans l’historique des femmes modèles, génération, arrêt et réouverture des listes, nomination et retrait de nomination, désactivation ou réactivation de candidate, ouverture et clôture des phases et des scrutins, dépouillement, départage, validation et publication des résultats, relance et suppression des tâches en échec) sont enregistrées dans un journal d’audit non modifiable (utilisateur, date-heure, action, entité, adresse IP). Le vote lui-même n’y figure jamais.
+- **R56** · Toutes les opérations sensibles (demande de code et connexion, gestion des comptes, des codes d’accès, des structures et des agents, import des agents, ajout et retrait dans l’historique des femmes modèles, génération, arrêt et réouverture des listes, nomination et retrait de nomination, désactivation ou réactivation de candidate, ouverture et clôture des phases et des scrutins, prolongation du vote, dépouillement, départage, validation et publication des résultats, visibilité des résultats, relance et suppression des tâches en échec) sont enregistrées dans un journal d’audit non modifiable (utilisateur, date-heure, action, entité, adresse IP). Le vote lui-même n’y figure jamais.
 - **R57** · Aucun utilisateur, y compris l’administrateur, ne peut consulter le choix d’un électeur ni modifier un bulletin.
 
 ## Points à valider et questions à éclaircir

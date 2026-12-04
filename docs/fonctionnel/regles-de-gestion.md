@@ -117,7 +117,6 @@ Ces points ont fait l'objet d'une proposition. Ils ne doivent pas être codés e
 
 ### Points à confirmer par le métier
 
-- Le traitement des TMIE (une circonscription par TMIE). *(Prévu ainsi ; la liste des TMIE reste à importer.)*
 - Les catégories d’agents admis à voter (fonctionnaires, contractuels, stagiaires, agents en détachement ou en congé). *(Tout agent en service à la date de gel vote.)*
 - Le nombre de lauréates qualifiées par scrutin pour la phase suivante (une par défaut). *(Paramètre de chaque collège, R20.)*
 - L’autorisation du vote blanc et l’existence d’un quorum. *(Paramètres de l’édition : vote blanc refusé et aucun quorum par défaut.)*
@@ -131,3 +130,7 @@ Ces points ont fait l'objet d'une proposition. Ils ne doivent pas être codés e
 - Comment départager les ex-æquo en cas d’égalité à la dernière place d’élue : second tour limité aux ex-æquo, ou un autre critère ? *(Le comité retient les lauréates parmi les ex-æquo par une décision motivée, portée au procès-verbal ; dans une phase en un scrutin par département ou par structure suivie d’une autre phase, toutes les ex-æquo sont qualifiées.)*
 - Quel type de structure attribuer au Cabinet du Directeur général et à l’Inspection générale des services (proposition : Direction centrale pour le Cabinet, Cellule pour l’IGS) ? *(Appliqué ainsi.)*
 - Lorsqu’une structure ne compte qu’une seule agent femme en service, le scrutin est-il maintenu ou l’agent est-elle désignée lauréate d’office ? *(Le scrutin est maintenu.)*
+
+### Points tranchés
+
+- Le traitement des TMIE : la TMIE et l’ACD forment un pôle électoral à part, le pôle TMIE et ACD ; chaque trésorerie ministérielle est une zone de vote, comme un département (R6, R7, R10, R20).

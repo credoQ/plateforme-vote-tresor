@@ -33,7 +33,7 @@ Ce module génère les scrutins de chaque phase et leurs corps électoraux.
 - [x] Nomination par le comité (R28, R58) : actions `NominerCandidate` et `RetirerNomination`, saisie du matricule et de la référence de la décision sur la fiche du scrutin, jusqu'à l'arrêt des listes, sans limite de nombre ; tracées au journal
 - [x] Inéligibilité (R59) : délai de rééligibilité paramétré sur l'édition ; historique `femmes_modeles` alimenté à la clôture de la dernière phase et complété par saisie du comité (bouton « Ajouter une femme modèle ») pour les éditions antérieures ; femme modèle inéligible écartée des candidates d'office et refusée à la nomination, signalée sur la fiche du scrutin et sur sa fiche agent ; écran `/femmes-modeles` (comité)
 - [x] Zone de vote sans aucun agent en service : pas de scrutin, quel que soit le périmètre ; signalée au comité à la génération (R37)
-- [ ] Remplacement d'une lauréate qui se désiste (R36), point à confirmer par le métier
+- [x] Une lauréate qui se désiste n'est pas remplacée par la suivante (R36)
 - [x] Exports CSV, Excel et PDF des listes, avec QR code de vérification sur le PDF (module 08)
 - [x] Photo des candidates : action `ChangerPhotoCandidate` (disque privé, recadrage au format de la carte dans le navigateur, journal), fenêtre Livewire `Scrutins\PhotoCandidate` (onglet Candidates), photo reprise par la qualifiée, bulletin en cartes portrait
 
@@ -82,7 +82,7 @@ Règles R24 à R27, R28 à R38, R58 et R59, extraites de [regles-de-gestion.md](
 - **R33** · La désactivation n’est possible que jusqu’à l’ouverture du scrutin ; elle est tracée (date, auteur, motif facultatif). Une candidate désactivée n’apparaît plus sur la liste des candidates et ne peut recevoir aucune voix ; elle reste électrice.
 - **R34** · Une candidate désactivée peut être réactivée, par les mêmes acteurs, tant que le scrutin n’est pas ouvert.
 - **R35** · Pour un collège à qualification, les candidates sont les lauréates de la phase précédente pour le même pôle (toutes les lauréates de la phase précédente pour un collège de l’ensemble de la DGTCP) ; chaque candidate conserve le lien avec sa participation d’origine. La qualification n’est pas possible en phase 1.
-- **R36** · Une lauréate qualifiée peut se désister avant l’ouverture de la phase suivante ; elle est alors remplacée par la candidate classée immédiatement après elle dans son scrutin d’origine.
+- **R36** · Une lauréate qualifiée peut se désister avant l’ouverture de la phase suivante ; elle n’est pas remplacée par la candidate classée après elle.
 - **R37** · Pour un collège aux candidates d’office, aucun scrutin n’est généré pour une circonscription qui ne compte aucune agent de sexe féminin en service à la date de gel : elle n’a pas de lauréate et ses agents ne votent pas dans cette phase. Quel que soit le collège, une circonscription sans aucun agent en service n’a pas de scrutin.
 - **R38** · Si toutes les candidates d’un scrutin sont désactivées avant son ouverture, le scrutin est annulé.
 - **R58** · Pour un collège à nomination, le comité saisit les nominées de chaque scrutin jusqu’à l’arrêt des listes : une agent de sexe féminin inscrite sur la liste électorale du scrutin, avec la référence de la décision (procès-verbal, fiche de nomination). Le nombre de nominées n’est pas limité. Il peut retirer une nomination saisie par erreur dans les mêmes conditions. Chaque nomination et chaque retrait sont tracés au journal.

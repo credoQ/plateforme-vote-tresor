@@ -16,7 +16,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 7. [Vote](#vote) : R39 à R46
 8. [Dépouillement et résultats](#depouillement-et-resultats) : R47 à R55
 9. [Sécurité et traçabilité](#securite-et-tracabilite) : R56 à R57
-10. [Points à valider et questions à éclaircir](#points-a-valider-et-questions-a-eclaircir)
+10. [Choix retenus](#choix-retenus)
 
 ## Gestion des utilisateurs et des rôles
 
@@ -39,7 +39,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 - **R11** · Un agent est identifié par son matricule, unique ; il possède un NPI, un nom, des prénoms, un sexe, une date de naissance et, facultativement, une adresse e-mail, qui reçoit ses codes de connexion en mode e-mail (sans adresse, l’agent se connecte avec le code imprimé de son coupon). La date de prise de service, le téléphone, la fonction et le statut peuvent figurer dans la fiche à titre informatif, mais ne sont pas gérés par la plateforme : aucune règle ne s’appuie sur eux.
 - **R12** · Un agent est affecté à une seule structure à une date donnée ; l’historique des affectations est conservé.
 - **R13** · Un agent est considéré en service lorsqu’il figure dans la liste des agents avec une affectation en cours dans une structure de la DGTCP ; la tenue à jour de cette liste relève de l’import des agents et des affectations.
-- **R14** · Est électeur tout agent en service à la date de gel des listes électorales (les catégories exactes d’agents admis à voter sont à confirmer par le métier). La date de gel n’est pas saisie : c’est le jour du premier arrêt des listes de l’édition ; jusque-là, les listes sont provisoires et se calculent à la date du jour.
+- **R14** · Est électeur tout agent en service à la date de gel des listes électorales, quelle que soit sa catégorie. La date de gel n’est pas saisie : c’est le jour du premier arrêt des listes de l’édition ; jusque-là, les listes sont provisoires et se calculent à la date du jour.
 - **R15** · Les mutations intervenues après la date de gel ne modifient pas les listes électorales de l’édition en cours.
 
 ## Gestion des éditions, des phases et des scrutins
@@ -76,7 +76,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 - **R33** · La désactivation n’est possible que jusqu’à l’ouverture du scrutin ; elle est tracée (date, auteur, motif facultatif). Une candidate désactivée n’apparaît plus sur la liste des candidates et ne peut recevoir aucune voix ; elle reste électrice.
 - **R34** · Une candidate désactivée peut être réactivée, par les mêmes acteurs, tant que le scrutin n’est pas ouvert.
 - **R35** · Pour un collège à qualification, les candidates sont les lauréates de la phase précédente pour le même pôle (toutes les lauréates de la phase précédente pour un collège de l’ensemble de la DGTCP) ; chaque candidate conserve le lien avec sa participation d’origine. La qualification n’est pas possible en phase 1.
-- **R36** · Une lauréate qualifiée peut se désister avant l’ouverture de la phase suivante ; elle est alors remplacée par la candidate classée immédiatement après elle dans son scrutin d’origine.
+- **R36** · Une lauréate qualifiée peut se désister avant l’ouverture de la phase suivante ; elle n’est pas remplacée par la candidate classée après elle.
 - **R37** · Pour un collège aux candidates d’office, aucun scrutin n’est généré pour une circonscription qui ne compte aucune agent de sexe féminin en service à la date de gel : elle n’a pas de lauréate et ses agents ne votent pas dans cette phase. Quel que soit le collège, une circonscription sans aucun agent en service n’a pas de scrutin.
 - **R38** · Si toutes les candidates d’un scrutin sont désactivées avant son ouverture, le scrutin est annulé.
 - **R58** · Pour un collège à nomination, le comité saisit les nominées de chaque scrutin jusqu’à l’arrêt des listes : une agent de sexe féminin inscrite sur la liste électorale du scrutin, avec la référence de la décision (procès-verbal, fiche de nomination). Le nombre de nominées n’est pas limité. Il peut retirer une nomination saisie par erreur dans les mêmes conditions. Chaque nomination et chaque retrait sont tracés au journal.
@@ -91,7 +91,7 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
   *Mode de secours, décidé par le métier quand le serveur de messagerie n'est pas disponible (`CONNEXION_MODE=code_imprime`) : chaque compte reçoit un code personnel imprimé sur un coupon, généré et remis sous pli par le comité, valable pour toute l'édition et régénérable en cas de perte ; la plateforme n'envoie alors aucun e-mail.*
 - **R43** · Le vote est secret : l’émargement (agent, scrutin, date-heure) et le bulletin (scrutin, candidate) sont enregistrés séparément, dans une même transaction, sans aucun lien entre eux ; l’horodatage du bulletin est volontairement imprécis afin d’empêcher tout rapprochement.
 - **R44** · Chaque bulletin porte une empreinte cryptographique chaînée permettant de détecter toute altération.
-- **R45** · Une candidate est électrice dans son scrutin au même titre que les autres agents (le vote pour soi-même est à confirmer par le métier).
+- **R45** · Une candidate est électrice dans son scrutin au même titre que les autres agents (le vote pour soi-même est un paramètre de l’édition, autorisé par défaut).
 - **R46** · Pendant le vote, seuls le taux de participation et l’émargement (qui a voté, qui n’a pas encore voté) sont visibles ; l’émargement nominatif est réservé au comité d’organisation, à l’observateur et au point focal pour sa structure, afin de relancer les électeurs. Le nombre de voix par candidate n’est accessible qu’après la clôture.
 
 ## Dépouillement et résultats
@@ -111,26 +111,22 @@ Une règle qui dépend d'un point encore à valider doit rester paramétrable : 
 - **R56** · Toutes les opérations sensibles (demande de code et connexion, gestion des comptes, des codes d’accès, des structures et des agents, import des agents, ajout et retrait dans l’historique des femmes modèles, génération, arrêt et réouverture des listes, nomination et retrait de nomination, désactivation ou réactivation de candidate, ouverture et clôture des phases et des scrutins, prolongation du vote, dépouillement, départage, validation et publication des résultats, visibilité des résultats, relance et suppression des tâches en échec) sont enregistrées dans un journal d’audit non modifiable (utilisateur, date-heure, action, entité, adresse IP). Le vote lui-même n’y figure jamais.
 - **R57** · Aucun utilisateur, y compris l’administrateur, ne peut consulter le choix d’un électeur ni modifier un bulletin.
 
-## Points à valider et questions à éclaircir
+## Choix retenus
 
-Ces points ont fait l'objet d'une proposition. Ils ne doivent pas être codés en dur tant qu'ils ne sont pas tranchés. Entre parenthèses : le traitement actuel dans la plateforme.
+Les choix suivants s’appliquent dans la plateforme. Ceux qui dépendent de l’édition sont des paramètres fixés par le comité à la création de l’édition, jamais des constantes dans le code.
 
-### Points à confirmer par le métier
-
-- Les catégories d’agents admis à voter (fonctionnaires, contractuels, stagiaires, agents en détachement ou en congé). *(Tout agent en service à la date de gel vote.)*
-- Le nombre de lauréates qualifiées par scrutin pour la phase suivante (une par défaut). *(Paramètre de chaque collège, R20.)*
-- L’autorisation du vote blanc et l’existence d’un quorum. *(Paramètres de l’édition : vote blanc refusé et aucun quorum par défaut.)*
-- La possibilité pour une candidate de voter pour elle-même. *(Paramètre de l’édition, autorisé par défaut.)*
-- Le remplacement d’une lauréate qui se désiste par la candidate classée immédiatement après elle. *(Non développé.)*
-- La composition du comité d’organisation. *(Les membres sont les comptes ayant le rôle Comité.)*
-
-### Questions à éclaircir
-
-- L’Inspection générale des services, la Cellule des réformes et de la démarche qualité et la Cellule de sécurité des systèmes d’information auront-elles chacune leur propre scrutin, ou seront-elles incluses dans le scrutin du Cabinet du Directeur général ? *(Chacune a son propre scrutin.)*
-- Comment départager les ex-æquo en cas d’égalité à la dernière place d’élue : second tour limité aux ex-æquo, ou un autre critère ? *(Le comité retient les lauréates parmi les ex-æquo par une décision motivée, portée au procès-verbal ; dans une phase en un scrutin par département ou par structure suivie d’une autre phase, toutes les ex-æquo sont qualifiées.)*
-- Quel type de structure attribuer au Cabinet du Directeur général et à l’Inspection générale des services (proposition : Direction centrale pour le Cabinet, Cellule pour l’IGS) ? *(Appliqué ainsi.)*
-- Lorsqu’une structure ne compte qu’une seule agent femme en service, le scrutin est-il maintenu ou l’agent est-elle désignée lauréate d’office ? *(Le scrutin est maintenu.)*
-
-### Points tranchés
-
+- L’organisation des phases : paramétrable par édition (une à trois phases, collèges, origine des candidates, nombre d’élues par scrutin), avec nomination possible par le comité (R20).
 - Le traitement des TMIE : la TMIE et l’ACD forment un pôle électoral à part, le pôle TMIE et ACD ; chaque trésorerie ministérielle est une zone de vote, comme un département (R6, R7, R10, R20).
+- Les structures autonomes : l’Inspection générale des services, la Cellule des réformes et de la démarche qualité et la Cellule de sécurité des systèmes d’information ont chacune leur propre scrutin, distinct de celui du Cabinet du Directeur général.
+- Le type de structure : Direction centrale pour le Cabinet du Directeur général, Cellule pour l’Inspection générale des services.
+- Les électeurs : tout agent en service à la date de gel vote, quelle que soit sa catégorie (R14).
+- Une zone de vote qui ne compte qu’une seule agent femme en service : le scrutin est maintenu.
+- Le nombre de lauréates qualifiées par scrutin pour la phase suivante : paramètre de chaque collège, une par défaut (R20).
+- Le vote blanc et le quorum : paramètres de l’édition ; par défaut, le vote blanc est refusé et il n’y a pas de quorum.
+- Le vote d’une candidate pour elle-même : paramètre de l’édition, autorisé par défaut (R45).
+- Le désistement d’une lauréate : elle n’est pas remplacée par la candidate classée après elle (R36).
+- Les égalités : dans une phase en un scrutin par département ou par structure suivie d’une autre phase, toutes les ex-æquo sont qualifiées ; dans les autres cas, le comité retient les lauréates parmi les ex-æquo par une décision motivée, portée au procès-verbal.
+- La connexion sans adresse e-mail : un code personnel imprimé est remis sous pli à chaque agent.
+- Le comité d’organisation : ses membres sont les comptes qui ont le rôle Comité d’organisation.
+
+Évolution prévue après l’édition 2026 : la règle des ex-æquo deviendra un paramètre de chaque collège (départage par le comité, ou toutes les ex-æquo lauréates).

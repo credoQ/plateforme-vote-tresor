@@ -104,7 +104,7 @@ git merge --no-ff module/06-vote
 - En cas de doute sur une règle métier, lisez ces fichiers plutôt que de supposer. Citez le numéro de la règle (`R40`) dans le code et les tests concernés.
 - Le numéro de règle ne s'affiche jamais à l'utilisateur : ni dans les messages d'erreur ou de validation, ni dans les libellés des écrans, ni dans les e-mails ou les documents. Il reste dans les commentaires, les docblocks et les tests.
 - Quand une fonctionnalité est livrée, cochez sa case dans le fichier du module.
-- Les « Points à valider et questions à éclaircir » (fin de `regles-de-gestion.md`) ne sont pas tranchés : ne les codez pas en dur, rendez-les paramétrables ou demandez.
+- Les « Choix retenus » (fin de `regles-de-gestion.md`) décrivent ce que la plateforme applique ; un choix qui dépend de l’édition reste un paramètre, jamais une constante dans le code.
 
 ## Langue
 

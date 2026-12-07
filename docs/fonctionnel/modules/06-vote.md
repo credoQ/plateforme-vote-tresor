@@ -18,7 +18,7 @@ Ce module permet aux électeurs de voter en ligne pendant la période d’ouvert
 ## Avancement
 
 - [x] Migration `bulletins` : identifiant aléatoire, aucune colonne vers l'agent ou l'utilisateur, pas de `created_at`, trigger qui interdit toute modification ou suppression (R43, R44)
-- [x] Paramètre `vote_pour_soi_autorise` de l'édition (R45, à confirmer) et numéro d'accusé de vote sur l'inscription
+- [x] Paramètre `vote_pour_soi_autorise` de l'édition (R45, autorisé par défaut) et numéro d'accusé de vote sur l'inscription
 - [x] Actions `PlanifierScrutin`, `OuvrirScrutin` (annulation si aucune candidate active, R38) et `FermerScrutin` ; commande `scrutins:basculer` lancée chaque minute par le planificateur (R39)
 - [x] Action `DeposerBulletin` : vote unique et définitif dans son scrutin (R40), choix d'une candidate active ou vote blanc paramétré (R33, R41), émargement et bulletin dans une transaction, horodatages tronqués à l'heure (R43), accusé de vote sans le choix
 - [x] Empreinte chaînée HMAC-SHA256 et vérification de la chaîne (R44)
@@ -58,5 +58,5 @@ Règles R39 à R46, extraites de [regles-de-gestion.md](../regles-de-gestion.md)
 - **R42** · L’authentification se fait sans mot de passe : l’agent saisit son matricule et reçoit par e-mail un code à usage unique (OTP), valable 10 minutes, qu’il saisit pour se connecter. Le compte doit avoir une adresse e-mail (celle du compte ou de la fiche agent).
 - **R43** · Le vote est secret : l’émargement (agent, scrutin, date-heure) et le bulletin (scrutin, candidate) sont enregistrés séparément, dans une même transaction, sans aucun lien entre eux ; l’horodatage du bulletin est volontairement imprécis afin d’empêcher tout rapprochement.
 - **R44** · Chaque bulletin porte une empreinte cryptographique chaînée permettant de détecter toute altération.
-- **R45** · Une candidate est électrice dans son scrutin au même titre que les autres agents (le vote pour soi-même est à confirmer par le métier).
+- **R45** · Une candidate est électrice dans son scrutin au même titre que les autres agents (le vote pour soi-même est un paramètre de l’édition, autorisé par défaut).
 - **R46** · Pendant le vote, seuls le taux de participation et l’émargement (qui a voté, qui n’a pas encore voté) sont visibles ; l’émargement nominatif est réservé au comité d’organisation, à l’observateur et au point focal pour sa structure, afin de relancer les électeurs. Le nombre de voix par candidate n’est accessible qu’après la clôture.
